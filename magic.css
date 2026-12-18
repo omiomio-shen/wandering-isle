@@ -1,0 +1,66 @@
+.metrics>*:first-child{min-width:154px}
+.metrics>button:hover small,.tip b{color:var(--gold)}
+.tip small{font-size:14px;color:#dedffb}
+.tip .upgrade small{font-size:12px;color:#38224a}
+.tip{min-height:67px;line-height:1.38}
+.tip>div{max-width:720px}
+.note{margin-top:15px}
+dialog a{text-decoration:none;color:inherit}
+dialog .row{gap:13px}
+dialog .row b{text-align:right}
+dialog .choice{width:100%;text-align:left;justify-content:flex-start}
+#message{top:16%;box-shadow:0 0 24px #ffec9c22;border-color:#efd08bbb}
+@media(min-width:761px){.space{margin-inline:45px}.zoom{right:-45px}.trial header{gap:4px}.trial{min-height:510px}}
+@media(max-width:760px){
+ .trial .bar .modeName{font-size:21px}
+ .metrics>*:first-child{min-width:125px}
+ .tip small{font-size:12px}.tip{min-height:76px;font-size:14px}
+ .tip .switch{white-space:normal;max-width:75px;padding:6px 10px;border-radius:15px}
+ .rival button:first-child{font-size:12px}
+ #message{top:17%}.trial{min-height:570px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .trial{min-height:360px}.tip{min-height:50px}.tip small{font-size:11px}.metrics>*:first-child{min-width:103px}
+}
+
+/* One build tray. Each spirit stays visible until used. */
+.spirits{display:flex;align-items:stretch;justify-content:center;gap:8px;margin:0 auto 8px}
+.spirit{display:flex;align-items:center;justify-content:center;gap:8px;padding:4px 18px 4px 9px;text-align:left;border-radius:16px;border:1px solid #c5affb91;background:linear-gradient(155deg,#523672,#232048);line-height:1.13;color:#f6ecff}
+.spirit .sprite{width:44px;filter:drop-shadow(0 0 6px #ffcf8f77)}
+.spirit small{color:#e9d6ff;font-size:12px;font-weight:700;margin-top:3px}
+.spirit.chosen{background:linear-gradient(140deg,#743c80,#413570);box-shadow:inset 0 0 10px #ffdf9030,0 0 16px #ebbcff30;border-color:#ffdca1}
+.spirit.found small,.arrival small{color:var(--gold);font-weight:700}
+.spirit:disabled{opacity:1}
+.landing .hit{clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.landing .tip small{color:var(--aqua);margin-top:3px}
+.landing footer{filter:saturate(.6)}
+.landing .tip{padding:3px 6px}
+@media(prefers-reduced-motion:no-preference){
+ .landing .spirit.found{animation:reveal .65s ease-out}
+ @keyframes reveal{0%{transform:translateY(-8px);box-shadow:0 0 24px #fee487b0}100%{transform:none}}
+}
+@media(max-width:760px){
+ .spirits{gap:4px;margin-bottom:5px}
+ .spirit{font-size:13px;padding:3px 10px 3px 6px;gap:5px;min-height:46px;border-radius:13px}
+ .spirit .sprite{width:34px}
+ .spirit small{font-size:11px;margin-top:1px}
+ .spirits:has(:nth-child(3)) .spirit{padding:4px;flex:1;max-width:132px;gap:2px;font-size:12px}
+ .spirits:has(:nth-child(3)) .sprite{width:25px}
+ .spirits:has(:nth-child(4)) .spirit{flex-direction:column;text-align:center;font-size:11px}
+ .spirits:has(:nth-child(4)) .spirit small{font-size:10px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .dock{grid-column:2;grid-row:2/-1;display:flex;flex-direction:column;min-height:0;overflow-y:auto}
+ .trial footer{flex:1}
+ .spirits{display:grid;grid-template-columns:repeat(2,1fr);gap:3px;width:100%}
+ .spirits .spirit{padding:3px;font-size:11px;gap:3px;text-align:center;flex-direction:column;border-radius:12px}
+ .spirits .spirit:only-child{grid-column:1/-1;flex-direction:row}
+ .spirits .spirit .sprite{width:25px}
+ .spirits .spirit small{font-size:10px}
+}
+
+@media(max-height:710px) and (orientation:portrait){
+ .landing footer{display:none}
+ .landing .spirits{margin:0 auto}
+ .landing .tip{min-height:58px}
+}

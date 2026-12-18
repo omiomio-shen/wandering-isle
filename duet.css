@@ -1,0 +1,119 @@
+[data-variant] #sky{filter:hue-rotate(-28deg) saturate(1.08)}
+[data-variant=grove] .modeName{color:#a4fce1}
+[data-variant=relics] .modeName{color:#ffe0a5}
+.rival .ruleChip{font-size:14px;background:#221a40c2;color:var(--gold);border:1px solid #ffdc9c70;border-radius:18px;padding:6px 14px}
+[data-variant=grove] .ruleChip{color:var(--aqua);border-color:#9affde66}
+.relic{display:flex;align-items:center;text-align:left;gap:16px;width:100%;border-radius:18px;margin:10px 0;padding:15px;background:linear-gradient(115deg,#512d63,#2e2759);border:1px solid #c9aafa66}
+.relic:nth-of-type(even){background:linear-gradient(125deg,#234663,#232649)}
+.relic strong{font:25px/1 Title,serif;color:var(--cream)}
+.relic small{font-size:15px;margin:5px 0;color:#e3e1fa}
+.relic em{font-style:normal;color:var(--aqua);font-size:14px}
+.relic .sprite{width:64px;filter:drop-shadow(0 0 9px #ffdda57a)}
+button.relic:hover{border-color:var(--gold)}
+@media(max-width:760px){
+.rival .ruleChip{font-size:12px;padding:5px 9px}
+.relic{gap:10px;padding:11px}.relic .sprite{width:50px}
+.relic small{font-size:14px}
+[data-variant] .tip small{font-size:12px}
+}
+@media(max-width:375px){.rival button:first-child,.rival .ruleChip{font-size:11px;padding:5px}}
+.tip .cue{color:#ffd995;margin-top:3px}
+.spirit.expansion{background:linear-gradient(145deg,#332949,#272440);border-color:#bba58399;padding-inline:11px;color:#ffe3a9}
+.spirit.expansion svg{width:29px;height:29px;stroke-width:1.6}
+.spirit.expansion small{color:#f5dba9}
+.expansion.ready{background:linear-gradient(145deg,#614337,#41284d);border-color:#ffdb91;box-shadow:0 0 12px #ffca691c}
+.expansion:disabled{opacity:.6}
+@media(max-width:760px){.spirit.expansion svg{width:23px;height:23px}.spirits:has(:nth-child(5)) .spirit{min-width:0;overflow-wrap:anywhere;padding:3px 1px}}
+[data-variant=relics] .rival .personal{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;column-gap:10px;line-height:1.35;border:1px solid #b2dae533;color:#e5dff6;font-variant-numeric:tabular-nums}
+.personal b,.personal span{white-space:nowrap}
+.rival .personal b{color:var(--aqua);margin:0}
+[data-variant=relics] .ruleChip{white-space:nowrap}
+@media(max-width:760px){[data-variant=relics] .rival .personal{font-size:12px;padding:5px 8px;column-gap:6px}}
+
+/* The map guide is optional. Keep the play area and all actions available. */
+.wonderChip{color:#b8ffea;border:1px solid #89ead680;background:linear-gradient(140deg,#174450de,#152844de);padding:6px 13px;border-radius:22px;white-space:nowrap;font:700 14px/1.35 Nunito,sans-serif}
+.wonderChip.complete,.wonderChip.tracking,.wonderChip:hover{border-color:#ffda8c;color:#ffebaf;background:#46304e}
+.wonderCard{--tone:#98f5d5;position:relative;padding:14px 16px;margin:12px 0;background:radial-gradient(ellipse at 5% 0%,#20706985,transparent 73%),#151c39;border:1px solid #8bf4d553;border-radius:19px}
+.wonderCard.city{--tone:#ffda93;background:radial-gradient(ellipse at 5% 0%,#92524495,transparent 73%),#211933;border-color:#eea4737a}
+.wonderCard.moon{--tone:#e3bdff;background:radial-gradient(ellipse at 5% 0%,#8b61d38c,transparent 73%),#171b44;border-color:#c6a7ff6b}
+.wonderName,.wonderProgress,.guideBar{display:flex;align-items:center;gap:10px}
+.wonderName .sprite{width:52px;filter:drop-shadow(0 0 9px #faefa77d)}
+.wonderName h3{font:26px/1.05 Title,serif;color:#fff7dc;margin:0}
+.wonderName strong,.wonderProgress b{color:var(--tone);font-size:14px}
+.wonderCard p{margin:8px 0 12px;line-height:1.32}
+.wonderCard small,.wonderNote{color:#ddd9f8;font-size:14px;line-height:1.3;margin:5px 0}
+.steps{display:flex;gap:4px}
+.steps i{height:5px;background:#ffffff24;border-radius:5px;flex:1}
+.steps .filled{background:var(--tone);box-shadow:0 0 6px #fff7c84a}
+.wonderProgress{justify-content:space-between;margin-top:10px}
+.wonderProgress button{color:#15213b;background:var(--tone);font-size:14px;font-weight:bold;border-radius:17px;padding:7px 12px}
+.guideBar{margin:auto;width:fit-content;max-width:100%;padding:2px 4px 2px 12px;background:#091933e0;border:1px solid #77ebd477;border-radius:19px;gap:4px;line-height:1.2}
+.guideBar button{font-size:14px;color:#e2f4ff}
+.guideBar b{color:var(--aqua);margin-right:6px}
+.guideBar .round{width:28px;height:28px;flex:none}
+.guideBar .round svg{width:15px}
+@media(max-width:760px){
+ [data-variant=relics] .rival{gap:4px}
+ [data-variant=relics] .rival .personal{font-size:12px;padding:4px 7px}
+ .wonderChip,[data-variant=relics] .rival .ruleChip{padding:6px 8px;font-size:12px}
+ .guideBar button{font-size:12px}
+ .wonderCard{padding:12px}
+ .wonderName h3{font-size:24px}
+ .wonderName .sprite{width:44px}
+}
+@media(max-width:400px){.wonderChip span{display:none}.wonderProgress button{padding:7px 9px}.wonderProgress{gap:4px}}
+@media(max-width:360px){[data-variant=relics] .rival{flex-wrap:wrap}.wonderCard p{font-size:15px}}
+
+/* Keep the tile layer interactive throughout a reward. */
+.isleBurst{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+[data-variant=relics] .metrics button{position:relative}
+.rewardFloat{position:absolute;top:0;left:50%;min-width:52px;padding:0 5px;background:#30253f;border-radius:12px;color:#ffdf91;pointer-events:none;font:bold 14px/1.15 Nunito,sans-serif;text-shadow:0 1px 3px #160e34,0 0 8px #7b4518;animation:isleReward 1.1s ease-out both}
+@keyframes isleReward{
+ 0%{opacity:0;transform:translate(-50%,30%) scale(.7)}
+ 22%,58%{opacity:1;transform:translate(-50%,-10%)}
+ 100%{opacity:0;transform:translate(-50%,-65%)}
+}
+.lenses{display:flex;border-radius:28px;padding:3px;gap:3px;border:1px solid #93b9ed57;background:#0b112cee}
+.lenses button{min-height:36px;padding:4px 17px;border-radius:24px;color:#efe9ff;font-size:14px}
+.lenses [aria-pressed=true]{background:#ffdc96;color:#21193a}
+.lenses [data-key=income][aria-pressed=true]{background:#86efe3;color:#10243a}
+@media(prefers-reduced-motion:no-preference){
+ .hit.hearth::after,.hit.petal::after,.hit.glint::after,.hit.petal::before{
+   content:'';position:absolute;pointer-events:none;opacity:0;border-radius:50%;
+   animation:6.8s ease-in-out var(--phase) infinite;
+ }
+ .hit.hearth::after{left:39%;top:50%;width:23%;height:22%;background:radial-gradient(ellipse,#fffbdc 5%,#ffc95aa1 32%,transparent 70%);animation-name:hearth}
+ .hit.petal::after,.hit.petal::before{left:37%;top:6%;width:6%;height:4%;min-width:3px;min-height:2px;background:#ffc3de;box-shadow:0 0 4px #fd79a2;animation-name:petalfall}
+ .hit.petal::before{left:57%;top:15%;animation-delay:calc(var(--phase) - 3s);background:#ffe6ed}
+ .hit.glint::after{left:72%;top:20%;width:13%;aspect-ratio:1;background:#fff3b9;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);animation-name:isleGlint}
+ @keyframes hearth{0%,100%{opacity:.12}27%,66%{opacity:.74;transform:scale(1.28)}47%{opacity:.34}}
+ @keyframes petalfall{
+  0%{opacity:0;transform:rotate(0)}
+  12%{opacity:.95}
+  26%{transform:translate(280%,560%) rotate(145deg)}
+  48%{opacity:.85;transform:translate(60%,1090%) rotate(235deg)}
+  71%,100%{opacity:0;transform:translate(450%,1760%) rotate(365deg)}
+ }
+ @keyframes isleGlint{0%,27%,54%,100%{opacity:0;transform:scale(.25)}39%{opacity:1;transform:scale(1.1)}}
+}
+@media(prefers-reduced-motion:reduce){.rewardFloat{display:none}}
+@media(max-width:760px) and (orientation:portrait){
+ [data-variant=relics] .tip{min-height:60px}
+ [data-variant=relics] .tip .lenses+button{width:38px;height:38px}
+ [data-variant=relics] .rewardFloat{font-size:14px}
+ [data-variant=relics] .trial{min-height:0}
+}
+@media(max-height:710px) and (orientation:portrait){
+ [data-variant=relics] .trial{gap:3px;padding-block:max(4px,env(safe-area-inset-top)) max(5px,env(safe-area-inset-bottom))}
+ [data-variant=relics] .metrics{padding:2px}
+ [data-variant=relics] .metrics>*{font-size:14px}
+ [data-variant=relics] .rival .personal,[data-variant=relics] .rival .ruleChip,[data-variant=relics] .wonderChip{font-size:11px;padding:4px 6px}
+ [data-variant=relics] .tip{min-height:44px;font-size:13px;line-height:1.2}
+ [data-variant=relics] .tipWrap{max-height:18dvh;overflow:auto}
+ [data-variant=relics] .buy{min-height:66px;padding-block:3px}
+ [data-variant=relics] .buy .sprite{width:26px}
+ [data-variant=relics] .buy span{font-size:12px}
+ [data-variant=relics] .spirits{margin-bottom:3px}
+ [data-variant=relics] .spirit{min-height:37px}
+ [data-variant=relics] .spirit.expansion:only-child small{display:inline;margin-left:4px}
+}
