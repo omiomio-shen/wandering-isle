@@ -53,7 +53,52 @@ const World=(()=>{
    case 'spin':o.rotation.z=.55+u;break
    case 'orbit':o.rotation.y=u;break
    case 'bob':o.position.y=data.base+.044*Math.sin(u);break
-   case 'wing':o.rotation.y=Math.sign(u||data.speed)*(.38+.54*Math.sin(t*3.5));break
+   case 'flutter':{
+    const drift=t*1.91+data.speed
+    o.position.y=data.base+.056*Math.sin(drift)+.014*Math.sin(7*t+data.speed)
+    o.position.x=.062*Math.cos(.71*drift)
+    o.position.z=.042*Math.sin(drift*.71)
+    o.rotation.set(-.58+.16*Math.sin(drift),.21*Math.cos(drift*.63),.113*Math.sin(drift*.88),'YXZ')
+    break
+   }
+   case 'wing':
+   case 'train':{
+    const lower=data.kind==='train',phase=o.parent.userData.motion.speed
+    const beat=8.5*t+phase+1.27*Math.sin(1.76*t)-(lower?.64:0)
+    // Rest briefly with wings spread between flurries.
+    const flutter=.62+.38*Math.sin(2.15*t+phase)
+    o.rotation.y=-data.speed*(.06+flutter*(.25+.84*Math.sin(beat)))
+    o.rotation.z=data.speed*(lower?.101:.048)*Math.cos(beat)
+    break
+   }
+   case 'look':{
+    const a=t+data.speed
+    const glance=(t,d)=>Math.exp(-(((a%d)-t)**2)/.56)
+    const gaze=.66*glance(1.9,7.1)-.74*glance(4.9,7.1)
+    o.rotation.set(-.45+.33*glance(1.9,7.1)+.041*Math.sin(2*a),.15+gaze,-.19*gaze,'YXZ')
+    o.position.y=data.base+.01*Math.sin(a*2)
+    break
+   }
+   case 'blink':o.scale.y=1-.975*Math.max(0,1-Math.abs((t+data.speed)%3.77-2.6)*9);break
+   case 'mantle':o.rotation.x=.12+.084*Math.sin(2*t+data.speed);break
+   case 'pendulum':o.rotation.z=.12+.174*Math.sin(2.61*t+data.speed);break
+   case 'flame':{
+    const flicker=1+.21*Math.sin(9.3*t+data.speed)+.14*Math.sin(16.3*t)+.085*Math.sin(24.6*t)
+    o.scale.y=flicker
+    o.rotation.z=.13*Math.sin(t*10.2)
+    o.userData.intensity=flicker
+    break
+   }
+   case 'smoke':{
+    const p=(t*.46+data.speed)%1
+    o.position.set(.13*p*p+.018*Math.sin(p*8),.232*p,0)
+    o.scale.setScalar(.94*Math.sin(Math.PI*p)**.68)
+    break
+   }
+   case 'diadem':
+    o.position.y=data.base+.024*Math.sin(2.3*t)
+    o.rotation.y=.37*t
+    break
   }
  }
  // Soft light bleeds and starbursts follow their anchors in camera space.
@@ -110,9 +155,9 @@ const World=(()=>{
     const depth=(point.z-cameraPoint.z)/scale*(hero?1/-cameraPoint.z:1)*focal
     if(depth<-.11&&!spark)continue
     point.applyMatrix4(cam.projectionMatrix)
-    const pulse=.9+.21*Math.sin(2*t+x*41+y*35+z*26)
+    const pulse=o.userData.intensity??(.9+.21*Math.sin(2*t+x*41+y*35+z*26))
     light.globalAlpha=(spark?.63:.34)*clamp(1+depth*4,.18,1)*pulse
-    aura(w*(.5+point.x*.5),h*(.5-point.y*.5),scale*r,col,scale*spark*pulse)
+    aura(w*(.5+point.x*.5),h*(.5-point.y*.5),scale*r*(o.userData.intensity??1),col,scale*spark*pulse)
    }
   })
   if(hero){

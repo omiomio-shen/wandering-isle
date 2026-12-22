@@ -266,24 +266,23 @@ const Sculpt=(()=>{
     }
    }
   }
-  if(t.up)lathe(o,0,0,0,[[.35,.007,deep],[.34,.048,gold],[.34,.059,cream],[.3,.063,deep],[0,.063,deep]])
  }
  // Flowering sky willows. Four spreading boughs and a taller crown carry
  // folded leaves and descending sprays. Grow each from the tile's own seed.
- function tree(o,rng,bloom,ancient,small=false){
-  const bark=0xa56970,vein=0xffcc84
-  const style=rng(),violet=style<.46
-  const low=ancient?0x003c58:violet?0x391a72:0x582060
-  const mid=ancient?0x00c3be:violet?0x7228bd:0xba1e89
-  const high=ancient?0xc8fff5:violet?0xf386ff:0xff81ab
-  const mist=ancient?0x81fff2:violet?0xffc5ef:0xffcfac
+ function tree(o,rng,bloom,ancient,small=false,violet=false){
+  const bark=violet?0xffcbe1:0xa56970,vein=violet?0x93fff9:0xffcc84
+  const style=rng()
+  const low=ancient?0x003c58:violet?0x221474:0x721a4f
+  const mid=ancient?0x00c3be:violet?0x6323ef:mix(0xb71361,0xf33984,style)
+  const high=ancient?0xc8fff5:violet?0xc58aff:mix(0xff80a0,0xffae92,style)
+  const mist=ancient?0x81fff2:violet?0x95fdff:0xffcfac
   const phase=rng()*tau,turn=cos(phase)>.15?1:-1
   const bole=[
    [-.018,0,.01,.119],[-.057,.079,0,.081],[-.064,.129,-.01,.067],
    [-.032,.207,-.018,.051],[.037,.272,-.015,.048],[.069,.343,.013,.038],
    [.054,.401,.016,.03],[.002,.472,-.016,.021],[-.082,.56,-.032,.012],[-.106,.65,-.02,.003]
   ].map(([x,y,z,r])=>[x*turn,y,z,r])
-  tube(o,bole,0x9b5974,10)
+  tube(o,bole,bark,10)
   for(let i=0;i<6;i++){
    const A=i*tau/6+phase,root=[],ridge=[]
    for(let j=0;j<3;j++){
@@ -297,16 +296,16 @@ const Sculpt=(()=>{
    }
    tube(o,root,bark,6);tube(o,ridge,vein,4)
   }
-  const arms=small?4:5
+  const arms=small?4:violet?7:5
   for(let j=0;j<arms;j++){
    const top=j===arms-1,a=j*2.397+phase
    const d=top?.093:.322-.012*j+rng()*.045
-   const X=sin(a)*d,Z=cos(a)*d,H=top?.758+rng()*.061:.481+.044*j+.054*rng()
+   const X=sin(a)*d,Z=cos(a)*d,H=top?(violet?.853:.758)+rng()*.061:.481+.044*j+.054*rng()
    const n=j<2?3:j<4?5:6,[sx,sy,sz]=bole[n]
    const w=top?.208:.113+rng()*.053
    const bough=[[sx,sy,sz,.032],[sx*.67+X*.28,sy+.065,Z*.29,.026],
     [X*.66,H-.138,Z*.63,.018],[X*.86,H-.101,Z*.9,.016],[X,H-.053,Z,.011],[X,H,.002+Z,.005]]
-   tube(o,bough,0xba827b,7)
+   tube(o,bough,bark,7)
    for(const dir of [-1,1]){
     const u=a+dir*1.13
     tube(o,[[X*.66,H-.138,Z*.63,.015],[X*.84+w*.4*sin(u),H-.085,Z*.8+w*.4*cos(u),.009],
@@ -357,6 +356,12 @@ const Sculpt=(()=>{
    }
    if(!small){
     o.lamp(X,H+.043,Z,.169,ancient?'#52fff0':violet?'#ce58ff':'#fe4d9a',0)
+    if(violet){
+     const end=H-.28
+     tube(o,[[X,H-.05,Z,.006],[X,end,Z,.003]],gold,4)
+     jewel(o,X,end,Z,.028,-.082,0x6be6ff)
+     o.lamp(X,end-.049,Z,.168,'#79faff',.034)
+    }
     if(bloom)o.lamp(X-.021,H+.09,Z,.127,'#ffca79',.037)
    }
   }
@@ -367,7 +372,7 @@ const Sculpt=(()=>{
   }
   if(!small){
    o.node.userData.fireflies=phase
-   o.lamp(0,.098,0,.29,ancient?'#77fff0':'#fd78e4',0)
+   o.lamp(0,.098,0,.29,ancient?'#77fff0':violet?'#8875ff':'#fd78e4',0)
   }
  }
  function windowLight(o,a,r,y,w,h,ox=0,oz=0){
@@ -392,10 +397,10 @@ const Sculpt=(()=>{
   }
   o.grid(count*7,profile.length-1,(u,v,i,j)=>{
    const a=u*tau,t=profile[j][1],wave=cos(count*a)
-   const colA=onion?mix(0x19759c,0x35ced2,.52+.3*sin(a*3)+.17*cos(t*11)):col
+   const colA=onion?mix(col===gold?0xbb3b27:0x19759c,col===gold?0xffcc50:0x35ced2,.52+.3*sin(a*3)+.17*cos(t*11)):col
    const c=lit(colA,sin(a),sin(v*pi)*.58,cos(a),.73+.24*wave)
    const shine=pow(max(0,sin(3*a+.34)),8)
-   return [...point(a,j),mix(c,onion?0x93faff:0x8c8dde,shine*.32+.12*pow(1-t,4))]
+   return [...point(a,j),mix(c,onion?(col===gold?0xffffc1:0x93faff):0x8c8dde,shine*.32+.12*pow(1-t,4))]
   })
   for(let i=0;i<count;i++){
    const a=i*tau/count
@@ -408,7 +413,65 @@ const Sculpt=(()=>{
    o.lamp(x,y+h+.022,z,.154,'#ffba50',.046)
   }
  }
- function home(o){
+ function cottage(o,up,pair){
+  const main=make(o,up?-.084:0,0,0)
+  home(main,up)
+  if(up){
+   // A lower room tucked under the eaves, and a smoking stone chimney.
+   const annex=make(main,.333,0,.071,.675,-.19)
+   home(annex,true);annex.finish()
+   lathe(main,-.163,0,-.057,[[.061,.401,0x924957],[.049,.67,cream],[.066,.68,gold],[.065,.724,0xb45050],[0,.725,0x583344]],8)
+   const stack=make(main,-.163,.721,-.057)
+   for(let i=0;i<3;i++){
+    const puff=make(stack)
+    ell(puff,0,0,0,.034,.031,.03,0xffdfec,8,5,.133)
+    motion(puff.finish(),'smoke',i/3)
+   }
+   stack.finish()
+   windowLight(main,0,.229,.411,.041,.05)
+  }
+  if(pair)for(const s of [-1,1]){
+   const x=s*.157
+   tube(main,[[x,.013,.257,.011],[x,.14,.257,.009]],gold)
+   ell(main,x,.155,.257,.026,.033,.026,pearl)
+   main.lamp(x,.158,.26,.125,'#ff8d25',.026)
+  }
+  main.finish()
+ }
+ function crownJewels(o){
+  const regalia=make(o,0,.967,-.04)
+  ring(regalia,0,0,0,.142,.013,gold)
+  for(let j=0;j<8;j++){
+   const x=.143*sin(tau*j/8),z=.143*cos(tau*j/8)
+   jewel(regalia,x,-.019,z,.041,j%2?.091:.146,0xffae21)
+   if(j%2===0)regalia.lamp(x,.102,z,.118,'#ffcd66',.039)
+  }
+  motion(regalia.finish(),'diadem',.37)
+ }
+ function sunwheel(pivot){
+  ring(pivot,0,0,-.006,.271,.012,gold,0,42)
+  for(let i=0;i<6;i++){
+   const sail=make(pivot)
+   sail.node.rotation.z=i*tau/6
+   const outline=[]
+   sail.grid(10,16,(u,v,k,j)=>{
+    const d=.106*pow(max(0,sin(pi*v)),.72)
+    const x=.126*v*v+(2*u-1)*d,y=.055+.348*v,z=.039*u+.029*sin(pi*v)
+    if(!k||k===10){
+     const p=[x,y,z,.008]
+     if(k===0)outline.unshift(p);else outline.push(p)
+    }
+    return [x,y,z,mix(mix(0xff5621,0xffb11e,v),0xfff8aa,1-Math.abs(u-.55)*1.95)]
+   })
+   tube(sail,outline,gold,5)
+   sail.lamp(.125,.401,.02,.156,'#ffb120',.024)
+   sail.finish()
+  }
+  ell(pivot,0,0,.054,.093,.093,.064,gold)
+  ell(pivot,0,0,.083,.071,.071,.061,pearl)
+  pivot.lamp(0,0,.144,.198,'#ff9722',.067)
+ }
+ function home(o,up){
   lathe(o,0,0,0,[[0,.008,0x643154],[.185,.008,0x805472],[.21,.04,0xd59c8a],[.236,.107,cream],[.242,.187,0xffe5cf],[.218,.277,cream],[.175,.33,0xd39a85],[.14,.397,0x704064],[0,.4,0x82546c]],32)
   for(let i=0;i<6;i++){
    const a=i*tau/6
@@ -422,23 +485,25 @@ const Sculpt=(()=>{
    const r=.112-i*.008
    lathe(o,0,.013*i,.302-.022*i,[[r,0,0x8d5872],[r,.013,cream],[0,.014,cream]],13)
   }
-  roof(o,0,.296,0,.32,.381,0x192563)
+  roof(o,0,.296,0,.32,.381,up?0x0e91a6:0x192563)
   tube(o,[[0,.603,0,.02],[0,.683,0,.023],[.024,.73,0,.019],[.066,.736,0,.016],[.086,.713,0,.013],[.072,.697,0,.007]],gold)
   o.lamp(0,.73,0,.115,'#ffce6d',.027)
  }
- function tower(o,x,z,r,y,h){
+ function tower(o,x,z,r,y,h,up){
   lathe(o,x,0,z,[[r*1.24,0,0x764869],[r*1.24,.074,gold],[r,.09,cream],[.93*r,y*.66,0xffead6],[r,y-.048,0xc08c85],[r*1.11,y-.035,gold],[r*1.12,y,cream],[0,y,cream]])
   for(let i=0;i<6;i++){
    const a=i*tau/6
    windowLight(o,a,r,y*.65,r*.34,y*.174,x,z)
   }
-  roof(o,x,y,z,r*1.32,h,blue,true)
+  roof(o,x,y,z,r*1.32,h,up?gold:blue,true)
  }
- function palace(o){
-  tower(o,0,-.047,.145,.49,.353)
+ function palace(o,up){
+  tower(o,0,-.047,up?.17:.145,up?.537:.49,up?.359:.353,up)
+  if(up)crownJewels(o)
   for(const side of [-1,1]){
-   tower(o,.217*side,.036,.084,.331,.262)
-   tower(o,.173*side,-.205,.065,.388,.2)
+   tower(o,(up?.272:.217)*side,.036,.084,up?.455:.331,.262,up)
+   if(up)tower(o,.224*side,.221,.062,.255,.17,true)
+   tower(o,.173*side,-.205,.065,up?.561:.388,.2)
   }
   lathe(o,0,0,.128,[[.158,.013,gold],[.139,.055,cream],[.127,.222,cream],[.083,.263,gold],[0,.335,pearl]])
   const gate=make(o,0,0,.128)
@@ -449,12 +514,20 @@ const Sculpt=(()=>{
    lathe(o,0,i*.019,.292-i*.027,[[r,0,0x784861],[r,.018,cream],[0,.018,cream]],15)
   }
  }
- function mill(o){
+ function mill(o,up){
   lathe(o,0,0,0,[[.177,0,0x8c5365],[.201,.061,cream],[.168,.19,cream],[.121,.364,cream],[.137,.383,gold],[0,.385,gold]])
   for(let j=0;j<5;j++)windowLight(o,j*tau/5,.182,.127,.044,.071)
-  roof(o,0,.356,0,.22,.282,0x393277)
-  const pivot=make(o,0,.42,.248)
-  for(let i=0;i<4;i++){
+  roof(o,0,.356,0,.22,up?.384:.282,up?0x931143:0x393277)
+  const y=up?.476:.42,pivot=make(o,0,y,.248)
+  if(up){
+   sunwheel(pivot)
+   ring(o,0,.208,0,.213,.021)
+   ring(o,0,.301,0,.213,.01)
+   for(let i=0;i<12;i++){
+    const x=.207*sin(i*tau/12),z=.207*cos(i*tau/12)
+    tube(o,[[x,.2,z,.012],[x,.302,z,.008]],gold,4)
+   }
+  }else for(let i=0;i<4;i++){
    const blade=make(pivot)
    blade.node.rotation.z=i*q
    blade.grid(7,6,(u,v,k,j)=>{
@@ -464,9 +537,9 @@ const Sculpt=(()=>{
    for(const side of [-1,1])tube(blade,[[0,0,0,.012],[side*.028,.101,0,.011],[side*.084,.35,0,.006]],gold,5)
    blade.finish()
   }
-  ell(pivot,0,0,.027,.06,.06,.055,gold)
-  motion(pivot.finish(),'spin',.56)
-  tube(o,[[0,.42,0,.025],[0,.42,.26,.023]],gold)
+  if(!up)ell(pivot,0,0,.027,.06,.06,.055,gold)
+  motion(pivot.finish(),'spin',up?.84:.56)
+  tube(o,[[0,y,0,.025],[0,y,.26,.023]],gold)
  }
  function observatory(o){
   lathe(o,0,0,0,[[.29,.01,0x8b5674],[.318,.044,cream],[.328,.107,0xffeada],[.31,.189,cream],[.24,.235,cream],[.197,.245,gold],[.16,.27,gold],[0,.27,cream]],32)
@@ -512,31 +585,148 @@ const Sculpt=(()=>{
   }
   o.lamp(0,.37,0,.34,'#659fff',.081);o.lamp(0,.66,0,.22,'#ffd987',.062)
  }
- function keeper(o){
-  lathe(o,0,0,0,[[.17,.02,0x6b344d],[.181,.05,0xb85d26],[.1,.31,0xffbd34],[.149,.36,0xf29228],[0,.376,gold]])
-  ell(o,0,.489,0,.159,.168,.15,0xffead0,18,11)
-  for(const x of [-.056,.056])ell(o,x,.5,.14,.014,.023,.018,0x321a3b)
-  tube(o,[[.04,.285,0,.042],[.178,.311,.075,.041],[.223,.325,.075,.023]],cream)
-  tube(o,[[.232,.106,.073,.014],[.232,.52,.073,.011]],gold)
-  lathe(o,.232,.177,.073,[[0,0,gold],[.08,.025,gold],[.065,.045,pearl],[.063,.19,pearl],[.084,.204,gold],[0,.242,gold]],8)
-  o.lamp(.23,.303,.073,.27,'#ff972f',.063)
- }
- function moth(o){
-  const a=make(o,0,.373,0)
-  ell(a,0,0,0,.046,.158,.063,cream)
+ // The keeper leans back so the eyes and the flame read from above.
+ function keeper(o,phase){
+  const saffron=0xffaf21,ember=0xb4401b,linen=0xffe9bd,leather=0x692a2d
   for(const side of [-1,1]){
-   const w=make(a)
-   for(let i of [-1,1]){
-    const r=i>0?.17:.122,h=i>0?.21:.141
-    w.grid(24,6,(u,v,k,j)=>{
-     const x=r*(1+sin(u*tau)*v),y=h*cos(u*tau)*v
-     return [side*(x*.85-y*.48),i*(y*.85+x*.48),.037*(1-v*v),j===6?gold:mix(i>0?0xff95ad:0xdb6ef4,0xffeda4,v*v)]
-    })
-   }
-   motion(w.finish(),'wing',side)
-   tube(a,[[0,.129,0,.011],[side*.061,.26,0,.003]],gold)
+   ell(o,.078*side,.055,.052,.07,.056,.095,linen)
+   ell(o,.078*side,.023,.054,.069,.023,.091,leather)
   }
-  a.lamp(0,0,0,.285,'#ff98ed',.061);motion(a.finish(),'bob',1.55)
+  lathe(o,0,0,0,[[.127,.055,leather],[.148,.092,linen],[.128,.21,linen],[.092,.364,linen],[0,.37,linen]])
+  // A split mantle with a scalloped gold hem. Leave the front open.
+  const cape=make(o,0,.356,0)
+  cape.grid(44,16,(u,v,i,j)=>{
+   const slit=.08+.53*v,theta=slit+u*(tau-2*slit)
+   const r=.128+.124*v+.024*v*cos(theta*7),z=cos(theta)
+   const c=lit(mix(ember,saffron,.71+.27*cos(theta*7)),sin(theta),.34,z)
+   return [r*sin(theta)+.074*v*v,-v*(.246+.02*cos(6*theta)),r*z-v*v*.109,j===15||i===1||i===43?0xffdc78:c]
+  })
+  motion(cape.finish(),'mantle',phase)
+  tube(o,[[.11,.33,.077,.018],[-.02,.23,.14,.019],[-.127,.145,.112,.02]],leather)
+  ell(o,-.146,.16,.122,.077,.068,.052,leather)
+  ell(o,-.146,.182,.147,.075,.047,.037,0x9e4632)
+  ell(o,-.145,.156,.182,.017,.018,.012,gold)
+  const hood=make(o,0,.356,0)
+  hood.node.rotation.x=-.23
+  ring(hood,0,0,0,.153,.058,saffron,q,30)
+  ring(hood,0,-.035,0,.15,.025,0xe77a1d)
+  ring(hood,0,.032,0,.191,.009,0xffd570)
+  tube(hood,[[-.175,.039,.07,.025],[-.127,.005,.161,.029],[-.032,-.017,.195,.019],[.087,-.029,.17,.012]],0xea7920)
+  hood.finish()
+  ell(o,0,.316,.181,.046,.047,.023,gold)
+  ell(o,0,.32,.202,.03,.031,.019,0x40f0dc)
+  const head=make(o,0,.348,0)
+  ell(head,0,.163,0,.204,.207,.194,(x,y,z)=>{
+   const glow=max(0,x*.78+z*.51-y*.24)
+   return mix(lit(0xffe6cb,x,y,z),0xffb54b,glow**3*.87)
+  },30,18)
+  const eyes=make(head,0,.155,.179)
+  for(const s of [-1,1]){
+   ell(eyes,s*.078,0,0,.027,.04,.021,0x251127,14,9)
+   ell(eyes,s*.078-.005,.015,.019,.008,.01,.005,pearl,8,5)
+   ell(head,s*.116,.112,.15,.033,.014,.009,0xf1917d)
+  }
+  motion(eyes.finish(),'blink',phase)
+  motion(head.finish(),'look',phase)
+  // The lantern hangs by a brass loop from the keeper's outstretched hand.
+  tube(o,[[.117,.29,.03,.072],[.226,.342,.098,.069],[.308,.412,.128,.053]],saffron,12)
+  ell(o,.306,.424,.132,.056,.054,.057,linen)
+  ell(o,.303,.423,.178,.031,.029,.016,linen)
+  const l=make(o,.32,.418,.154)
+  l.node.rotation.x=-.411
+  ring(l,0,-.044,0,.052,.009,gold,0,18)
+  lathe(l,0,0,0,[[0,-.338,gold],[.093,-.301,leather],[.111,-.283,gold],[.085,-.265,gold],
+    [.085,-.147,gold],[.116,-.14,gold],[.09,-.119,0x62323d],[.041,-.083,leather],[0,-.078,gold]],8)
+  // Glazed facets, with a bright moving core on the front and back.
+  lathe(l,0,0,0,[[.09,-.272,()=>0xf75906],[.099,-.212,()=>0xffc43b],[.088,-.144,()=>0xff7400]],8)
+  for(let i=0;i<8;i++){
+   const a=i*pi/4+pi/8,x=sin(a),z=cos(a)
+   tube(l,[[.09*x,-.275,.09*z,.008],[.105*x,-.211,.105*z,.007],[.09*x,-.14,.09*z,.009]],gold,5)
+  }
+  const flame=make(l,0,-.255,0)
+  for(const s of [-1,1])
+   tube(flame,[[0,0,.096*s,.012],[0,.034,.096*s,.033],[.01,.065,.096*s,.017],[-.012,.102,.096*s,.001]],pearl,9)
+  flame.lamp(0,.058,.104,.301,'#ff8a12',.087)
+  flame.lamp(0,.046,.113,.128,'#fff18a',.029)
+  flame.lamp(0,.02,-.068,.21,'#ffad2f',.023)
+  motion(flame.finish(),'flame',phase)
+  motion(l.finish(),'pendulum',phase)
+ }
+ function moth(o,phase){
+  const a=make(o,0,.434,0)
+  const ivory=0xffdfaa
+  // Four separately hinged, cambered wings. The lower pair trail the beat.
+  // Both sides carry the same veins, gold trim and lunar markings.
+  for(const side of [-1,1]){
+   for(const upper of [false,true]){
+    const w=make(a,.019*side,upper?.039:.026,upper?.002:-.006)
+    function membrane(u,v,dz=0){
+     const curve=sin(u*pi),f=pow(max(0,curve),.53)*pow(u,.36)
+     const x=upper?.523*u-.024*f*v:.285*u+f*.185*(v-.38)
+     const hi=upper?.199*u+.171*f:-.274*u+.143*f
+     const lo=upper?.199*u-.243*f:-.274*u-.134*f
+     const y=lo+(hi-lo)*v+.008*sin(6*v*pi)*curve
+     const z=.038*curve*sin(v*pi)-.037*u*u+(upper?.016:-.016)
+     return [side*x,y,z+dz]
+    }
+    w.grid(38,22,(u,v,i,j)=>{
+     const [x,y,z]=membrane(.5-.5*cos(pi*u),v)
+     const heart=mix(0x502070,upper?0xec57ce:0x9057f5,.77*sqrt(u)+.16*cos(v*15))
+     const edge=min(v,1-v,1-u)
+     const tint=mix(heart,upper?0xffcf8b:0xff91ae,.85*u**3+.093*sin(5*v*pi)**2)
+     const light=mix(tint,0xfff5ed,.149*pow(sin(u*pi),3)*sin(v*pi))
+     const rim=mix(0x982668,0xffbe64,u)
+     return [x,y,z,edge<.036?rim:light]
+    })
+    for(const v of [0,.24,.5,.75,1]){
+     const p=[]
+     for(let j=0;j<=16;j++)p.push([...membrane(.5-.5*cos(j*pi/16),v),v===0||v===1?.008:.003])
+     tube(w,p,v===0||v===1?gold:0xffc597,5)
+    }
+    if(upper){
+     // A pair of thin crescents, opening toward the wing tips.
+     const [X,Y,Z]=membrane(.448,.568)
+     w.grid(24,3,(u,v)=>{
+      const b=(u-.5)*pi*1.23
+      return [X+side*(-.069*cos(b)+.037*v*sin(pi*u)),Y+.064*sin(b),Z+.021,v<.5?0xffc052:pearl]
+     })
+     w.lamp(X,Y,Z,.117,'#ffe185',.02)
+    }else{
+     // Tapering swallowtails continue the line of the lower wings.
+     const trail=[]
+     for(let i=0;i<=16;i++){
+      const u=i/16
+      trail.push([side*(.264+.042*sin(5.51*u)-.043*u),-.209-.246*u,-.041-.018*sin(4.6*u),
+       .031*(1-u)+.002,mix(0xdb73df,0xffec90,u)])
+     }
+     tube(w,trail,0xffae86,8)
+     w.lamp(side*.192,-.451,-.023,.135,'#ffb264',.023)
+    }
+    const flecks=Game.random(upper?206:344)
+    for(let j=0;j<45;j++){
+     const [x,y,z]=membrane(.21+.69*flecks(),.06+.88*flecks(),.005)
+     const r=.002+flecks()**2*.005
+     w.tri([x-r,y,z,0xffb991],[x+r,y,z,pearl],[x,y+r*1.67,z,0xffffee])
+    }
+    for(let j=0;j<4;j++){
+     const [x,y,z]=membrane(.75+.07*sin(j*1.2),.13+.24*j)
+     ell(w,x,y,z,.009,.009,.009,pearl,6,4)
+    }
+    motion(w.finish(),upper?'wing':'train',side)
+   }
+   tube(a,[[.021*side,.124,0,.015],[.077*side,.215,.004,.016],[.151*side,.248,.015,.011],[.19*side,.244,.017,.003]],gold)
+   for(let i=0;i<8;i++){
+    const f=i/8
+    tube(a,[[side*(.046+.109*f),.162+.078*f,.01,.008],[side*(.055+.128*f),.217+.045*f,.01,.001]],ivory,4)
+   }
+  }
+  tube(a,[[0,-.242,0,.004],[0,-.145,0,.036],[0,-.025,0,.049],[0,.091,0,.048]],ivory,12)
+  ell(a,0,.066,0,.068,.096,.064,ivory,14,10,.09)
+  for(const s of [-1,1])ell(a,s*.032,.125,.042,.013,.014,.013,0x35173b)
+  ell(a,0,-.004,.052,.034,.056,.028,gold)
+  ell(a,0,-.004,.072,.021,.036,.017,0xff5b8f)
+  a.lamp(0,.014,.072,.207,'#ffbd93',.034)
+  motion(a.finish(),'flutter',phase)
  }
  function peaks(o,rng){
   for(const [x,z,r,h] of [[-.194,.035,.142,.317],[.06,-.08,.221,.545],[.217,.115,.14,.242],[.002,.18,.108,.165]]){
@@ -558,13 +748,18 @@ const Sculpt=(()=>{
   foundation(o,t,rng,F)
   // Shoreline changes must not regrow or turn existing trees.
   const flora=Game.random(seed*347+183)
-  const size=t.id===2?(F.hero?1.13:.863):F.hero?1.13:1
-  const a=make(o,0,t.up?.065:.008,0,(t.up?1.09:1)*(F.crown?1.13:1)*size,flora()*.68-.34)
+  // Max footprint is set per silhouette. Wonders keep their own halo.
+  const up=!!t.up,phase=flora()*tau
+  const size=F.hero?(t.id===2?1.016:1.045):F.pod?.916:({
+   0:.864,1:up?.854:.783,2:up?.778:.684,5:up?.741:.72,7:up?.834:.795,8:.831,10:.754
+  }[t.id]??.808)
+  const heading=t.id===8||t.id===10?.18:phase/tau*.68-.34
+  const a=make(o,0,.008,0,(F.crown?1.043:1)*size,heading)
   switch(t.id){
    case 0:observatory(a);break
-   case 1:home(a);if(F.pair){const m=make(a,.234,0,.21,.49);home(m);m.finish()}break
-   case 2:tree(a,flora,F.bloom,F.crown==='tree')
-    if(F.grove){const m=make(a,.282,0,.208,.349);tree(m,flora,false,false,true);m.finish()}break
+   case 1:cottage(a,up,F.pair);break
+   case 2:tree(a,flora,F.bloom,F.crown==='tree',false,up)
+    if(F.grove){const m=make(a,.282,0,.208,.349);tree(m,flora,false,false,true,up);m.finish()}break
    case 3:
     for(let i=-2;i<=2;i++)jewel(a,i*.111,0,i%2*.082,i?.102:.158,.684-.143*abs(i),i?0xf796ef:0xac77ff,i*.198)
     a.lamp(0,.293,0,.37,'#ef7bff',.082);break
@@ -575,11 +770,11 @@ const Sculpt=(()=>{
      lathe(a,x,h,z,[[0,-.027,pearl],[.161,0,0x4ff9e7],[.166,.011,pearl],[.109,.073,0x56dac9],[0,.084,pearl]])
      a.lamp(x,h,z,.25,'#3cfbff',.038)
     }break
-   case 5:palace(a);break
+   case 5:palace(a,up);break
    case 6:peaks(a,flora);break
-   case 7:mill(a);break
-   case 8:keeper(a);break
-   case 10:moth(a);break
+   case 7:mill(a,up);break
+   case 8:keeper(a,phase);break
+   case 10:moth(a,phase);break
    case 11:portal(a);break
   }
   a.finish()
