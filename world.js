@@ -24,8 +24,8 @@ const World=(()=>{
  scene.add(land,gallery,pods)
  const entries=new Map(),miniatures=new Map()
  let hero=false,cam,slot,dragging=false,last=0,spin=-.127,elevation=.364,dirty=true
- const view={yaw:.22,pitch:.79}
- const reset=()=>{view.yaw=.22;view.pitch=.79}
+ const view={yaw:.22,pitch:.715}
+ const reset=()=>{view.yaw=.22;view.pitch=.715}
  const clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
  function project(k){
   const [x,v]=Trial.point(k),z=v*2/Math.sqrt(3),c=Math.cos(view.yaw),s=Math.sin(view.yaw)
@@ -86,16 +86,26 @@ const World=(()=>{
    if(!o.userData.lamps)return
    cameraPoint.setFromMatrixPosition(o.matrixWorld).applyMatrix4(cam.matrixWorldInverse)
    const scale=focal*(hero?1/-cameraPoint.z:1)*o.matrixWorld.getMaxScaleOnAxis()
-   if(o.userData.water){
+   if(o.userData.fireflies!=null){
+    const seed=o.userData.fireflies
+    for(let i=0;i<10;i++){
+     const a=seed+i*2.4+t*.39,height=.25+.18*Math.sin(a*2+seed+t*.78)
+     point.set(.402*Math.sin(a),height,.4*Math.cos(a)).applyMatrix4(o.matrixWorld).project(cam)
+     light.globalAlpha=.64*(.55+.45*Math.cos(2.7*t+seed+i))
+     aura(w*(.5+point.x*.5),h*(.5-point.y*.5),scale*.074,i%3?'#ffd577':'#92f6ff',scale*.017)
+    }
+   }
+   if(o.userData.water&&o.matrixWorld.elements[10]*cam.matrixWorld.elements[10]+o.matrixWorld.elements[8]*cam.matrixWorld.elements[8]>0){
     const rng=Game.random(321)
-    for(let i=0;i<107;i++){
+    for(let i=0;i<(hero?85:35);i++){
      const a=(rng()-.5)*.72,u=(rng()+t*.61)%1,r=.584+.065*u+rng()*.024
      point.set(r*Math.sin(a),-u*u*.89,r*Math.cos(a)).applyMatrix4(o.matrixWorld).project(cam)
-     light.globalAlpha=.91*(1-u*u)
+     light.globalAlpha=.74*(1-u*u)
      aura(w*(.5+point.x*.5),h*(.5-point.y*.5),scale*.046,'#8affef',scale*(.011+rng()*.009))
     }
    }
    for(const {x,y,z,r,col,spark} of o.userData.lamps){
+    if(scale<82&&r<.107)continue
     point.set(x,y,z).applyMatrix4(o.matrixWorld).applyMatrix4(cam.matrixWorldInverse)
     const depth=(point.z-cameraPoint.z)/scale*(hero?1/-cameraPoint.z:1)*focal
     if(depth<-.11&&!spark)continue
@@ -140,10 +150,17 @@ const World=(()=>{
   }
  }
  requestAnimationFrame(loop)
+ // Edge 0 faces the lower right neighbor. The six bits rotate clockwise
+ // in world space, so the shoreline stays put as the camera rotates.
+ function coast(k,occupied){
+  const adjacent=Trial.neighbors(k)
+  return [1,0,5,4,3,2].reduce((mask,i,j)=>occupied.has(adjacent[i])?mask:mask|(1<<j),0)
+ }
  function exhibit(){
   const tiles=[[5,0,0,.271,0],[1,0,1,.01,0],[2,1,0,.09,0],[7,1,-1,.175,0],[2,0,-1,.09,0],[0,-1,0,.15,0],[null,-1,1,.017,4]]
+  const occupied=new Set(tiles.map(([,u,v])=>u+","+v))
   for(const [id,u,v,h,kind] of tiles){
-   const piece=S.tile({id,kind},74+u*10+v,{hero:true,crown:id===5?'city':null,bloom:id===2})
+   const piece=S.tile({id,kind},74+u*10+v,{coast:coast(u+","+v,occupied),hero:true,crown:id===5?'city':null,bloom:id===2})
    piece.position.set(u+v*.5,h,v*.866);gallery.add(piece)
    if(kind===4)piece.add(S.falls())
   }
@@ -165,7 +182,11 @@ const World=(()=>{
  }
  function discard(o){
   o.removeFromParent()
-  o.traverse(x=>{if(x.isMesh)x.geometry.dispose()})
+  o.traverse(x=>{
+   if(!x.isMesh)return
+   x.geometry.dispose()
+   if(x.material.userData.private)x.material.dispose()
+  })
  }
  function field(host,w,h,unit,mx,my,pieces,sat){
   use(host,w,h,false)
@@ -174,18 +195,29 @@ const World=(()=>{
   ortho.top=-my+h/(2*unit);ortho.bottom=-my-h/(2*unit)
   ortho.position.set(50*Math.sin(a)*Math.cos(b),50*Math.sin(b),50*Math.cos(a)*Math.cos(b))
   ortho.lookAt(0,0,0);ortho.updateProjectionMatrix()
-  const used=new Set()
-  for(const {k,t,seed,flags} of pieces){
-   const signature=JSON.stringify([t.id,t.kind,t.up,flags])
+  const used=new Set(pieces.map(p=>p.k))
+  for(const {k,t,seed,flags:state} of pieces){
+   const {edge,...features}=state
+   const flags={...features,coast:coast(k,used)}
+   const signature=JSON.stringify([t.id,t.kind,t.up,seed,flags])
    let item=entries.get(k)
    if(!item||item.signature!==signature){
     if(item)discard(item.model)
     const model=S.tile(t,seed,flags)
     const [u,v]=Trial.point(k)
     model.position.set(u,0,v*2/Math.sqrt(3))
-    entries.set(k,{signature,model});land.add(model)
+    if(t.kind===4&&flags.coast){
+     const side=[0,5,1,4,2,3].find(i=>flags.coast&(1<<i))
+     const water=S.falls()
+     water.rotation.y=(side+.5)*Math.PI/3
+     model.add(water)
+    }
+    item={signature,model}
+    entries.set(k,item);land.add(model)
    }
-   used.add(k)
+   const rim=item.model.userData.rim
+   rim.visible=!!edge
+   if(edge)rim.material.color.setHex(edge)
   }
   for(const [key,item] of entries)if(!used.has(key)){discard(item.model);entries.delete(key)}
   // Voyage islands live in camera space outside the main board.
@@ -195,7 +227,7 @@ const World=(()=>{
    const code=key+'-'+id
    let model=miniatures.get(code)
    if(!model){
-    model=S.tile({kind:id===4||id===6?id:0,id},211)
+    model=S.tile({kind:id===4||id===6?id:0,id},211,{pod:true})
     pods.add(model);miniatures.set(code,model)
    }
    visited.add(code)

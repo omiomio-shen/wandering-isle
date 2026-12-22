@@ -113,103 +113,261 @@ const Sculpt=(()=>{
    o.tri(a,b,c);o.tri(c,b,d);o.tri(c,d,tip);o.tri(foot,b,a)
   }
  }
+ // Draw a folded leaf as two facets meeting along its midrib.
+ function leaf(o,x,y,z,a,length,rise,width,base,tip,bend=.01){
+  const dx=sin(a)*length,dz=cos(a)*length,wx=cos(a)*width,wz=-sin(a)*width
+  const start=[x,y,z,base],end=[x+dx,y+rise,z+dz,tip]
+  const midX=x+dx*.46,midY=y+rise*.57+bend,midZ=z+dz*.46
+  const middle=[midX,midY+width*.58,midZ,mix(base,tip,.7)]
+  const l=[midX-wx,midY,midZ-wz,mix(base,tip,.29)],r=[midX+wx,midY,midZ+wz,mix(base,tip,.46)]
+  o.tri(start,l,middle);o.tri(middle,l,end)
+  o.tri(start,middle,r);o.tri(middle,end,r)
+ }
+ function boulder(o,x,y,z,r,h,seed,col){
+  const a=seed*tau
+  const point=(i,t)=>{
+   const theta=a+i*tau/7
+   const width=r*(.83+.14*sin(3*theta+2*a))*(t?.69:1)
+   return [x+width*sin(theta),y+h*(t?.78+.22*sin(theta*2+a):-.18),z+width*cos(theta),
+    scale(rgb(col),(.74-.25*sin(theta)+.12*sin(theta*3))*(t?1:.27))]
+  }
+  const apex=[x+.23*r,y+h,z-.16*r,scale(rgb(col),1.3)]
+  for(let i=0;i<7;i++){
+   const p=point(i,0),s=point(i+1,0),b=point(i,1),c=point(i+1,1)
+   o.tri(p,s,b);o.tri(b,s,c);o.tri(b,c,apex)
+  }
+ }
+ // An open edge tapers to a suspended cliff. Joined edges stay aligned with
+ // the hex grid and expose a narrow seam so individual plots are readable.
  function foundation(o,t,rng,F){
-  const wet=t.kind===4,hill=t.kind===6,empty=t.id==null
-  const soil=wet?0x32c7c1:hill?0xd89772:0x7664ac
-  const bright=wet?0x99ffff:hill?0xffda95:0xc798e9
-  const deep=wet?0x135579:hill?0x6b365c:0x342765
-  const edge=F.edge||0xdaa269
-  // Each hex is a fan of finely tessellated, soft-edged meadow or tidal pools.
-  const pt=(u,r)=>{
-   const a=u*6,j=Math.floor(a),s=a-j
-   return [(sin(j*pi/3)*(1-s)+sin((j+1)*pi/3)*s)*r,(cos(j*pi/3)*(1-s)+cos((j+1)*pi/3)*s)*r]
+  const wet=t.kind===4,hill=t.kind===6,empty=t.id==null,mask=F.coast??63
+  const exposed=j=>!!(mask&(1<<((j+6)%6)))
+  const ridge=wet?0x44e3dc:hill?0xe7a363:0x9b81da
+  const moss=wet?0x18a6b0:hill?0x935143:0x336686
+  const deep=wet?0x124276:hill?0x592e4f:0x302351
+  const phase=rng()*tau,grain=rng()*tau,depth=.58+rng()*.29
+  const along=(u,r)=>{
+   const j=Math.floor(u),v=u-j,a=j*pi/3,b=a+pi/3
+   return [(sin(a)*(1-v)+sin(b)*v)*r,(cos(a)*(1-v)+cos(b)*v)*r]
   }
-  const phases=[rng()*6,rng()*6]
-  o.grid(60,16,(u,v,i,j)=>{
-   const [x,z]=pt(u,.553*v),ripples=sin(34*x+cos(24*z)+phases[0])+sin(44*z+phases[1]+sin(15*x))
-   const d=wet?.16*ripples:.07*ripples
-   const a=.58+.25*v-.23*x-.16*z+d+rng()*.28
-   const color=scale(mix(mix(deep,soil,a),bright,(a-.87)*1.45),.74+.27*rng())
-   const shade=empty?.82+.18*v:(.15+.85*min(1,((x-.068)**2+(z+.029)**2)*5.4))
-   return [x,(wet?-.005:.002)+.006*d+.005*rng(),z,scale(color,shade*(j===16?.73:1))]
+  const edgeShape=u=>{
+   const side=Math.floor(u),s=u-side
+   if(!exposed(side))return .573
+   const noise=.036*sin(11*u+phase)+.023*sin(19*u+grain)+.018*cos(28*u+phase)
+   const end=exposed(side-1)&&s<.22?.22-s:exposed(side+1)&&s>.78?s-.78:0
+   return .573+(.022+noise)*sin(pi*s)-end*.158
+  }
+  const shore=(u,v)=>along(u,v*edgeShape(u))
+  function turf(u,v){
+   const [x,z]=shore(u,v)
+   const ripples=sin(23*x+cos(24*z)+phase)+sin(32*z+grain+sin(15*x))
+   const crinkle=.5+.21*sin(x*18+grain)*cos(z*11)+.11*ripples
+   const out=exposed(Math.floor(u))
+   const lit=.55-.23*x-.11*z+.18*crinkle
+   const lo=wet?0x087392:hill?0xa75945:0x665194
+   const c=mix(lo,ridge,lit+(wet?.22:.096)*ripples)
+   const merged=mix(c,moss,(out||wet?.9:.35)*max(0,(v-.58)*2.65)+crinkle*.12)
+   const shade=empty?.88+.12*crinkle:min(1,.12+4.5*((x-.069)**2+(z+.058)**2))
+   const y=wet?.002:.005+.024*crinkle*v*v+(out?.019:0)*v**5
+   return [x,y,z,scale(merged,shade*(.78+.27*rng()))]
+  }
+  o.grid(72,15,(u,v)=>turf(u*6,v))
+  const levels=[1,.995,1.015,1,.965,.855,.695,.49,.29,.035]
+  const tones=[moss,0x407f80,0x2e4f60,0x202039,0x52446f,0x302544,0x48366a,0x241e42,0x484078,0x28223f]
+  o.grid(72,9,(u,v,i,j)=>{
+   const s=u*6,A=u*tau,edge=edgeShape(s)
+   const fracture=.11*cos(A*9+grain)+.076*sin(A*17+phase)+.055*cos(A*22)
+   const [x,z]=along(s,edge*(levels[j]+fracture*sin(v*pi)))
+   const drop=[0,.037,.074,.132,.16,.19,.25,.4,.57,1][j]
+   const h=j?-drop*depth*(.96+.24*sin(A*5+phase))+.014*cos(A*7):turf(s,1)[1]
+   const tint=scale(rgb(tones[j]),(.57-.25*sin(A)+rng()*.43)*(j===4?1.31:1))
+   return [x,h,z,tint]
   })
-  const rings=[[.05,-.69,0x261e46],[.35,-.34,0x30254f],[.52,-.26,0x282142],[.562,-.105,0x52407c],[.569,-.057,0x31254f],[.57,-.045,edge],[.57,-.032,edge],[.57,-.027,deep],[.565,-.009,soil],[.557,.002,F.edge||bright],[.549,.003,soil]]
-  o.grid(42,rings.length-1,(u,v,i,j)=>{
-   const [r,y,c]=rings[j],[x,z]=pt(u,r+(j<4?rng()*.029:0))
-   return [x,y+(j<3?rng()*.065:0),z,scale(rgb(c),.65+rng()*.44)]
+  // A surveyed rim appears only on selected land or a prospective build site.
+  if(!F.hero)o.grid(72,1,(u,v)=>{
+   const radius=.971+.014*v
+   const [x,y,z]=turf(u*6,radius)
+   return [x,y+.012,z,mix(0xc29ac7,0x56567e,v)]
   })
-  // Craggy basalt spires with gold seams and pendent amethyst.
-  for(let i=0;i<18;i++){
-   const u=(i+.53)/18,[x,z]=pt(u,.485),r=.089+rng()*.045,h=.24+rng()*.28
-   const b=.37+rng()*.59
-   o.grid(6,4,(s,v,k,j)=>{
-    const a=s*tau,S=[.05,.67,1,.98,.84][j],R=S*r*(.81+rng()*.2)
-    return [x*(.71+.29*v)+sin(a)*R,-.062-h*(1-v)*(1+rng()*.15),z*(.71+.29*v)+cos(a)*R,
-      scale(rgb([0x654594,0x3a2b64,0x433465,0x5f5182,0x38315a][j]),b*(.5+rng()))]
+  if(!F.hero&&!F.pod){
+   const rim=make(o)
+   rim.grid(72,1,(u,v)=>{
+    const [x,y,z]=turf(u*6,.907+.036*v)
+    return [x,y+.018,z,0xffffff]
    })
-   if(i%2===0){
-    const y=-.18-rng()*.19
-    jewel(o,x*.95,y,z*.95,.055,-.095-rng()*.2,0xac7af8,.05)
-    if(i%4===0)o.lamp(x,y-.08,z,.16,'#ae6fff',.018)
+   const rimNode=rim.finish(),mesh=rimNode.children[0]
+   mesh.material=surface.clone();mesh.material.userData.private=true
+   o.node.userData.rim=mesh
+   mesh.visible=false
+  }
+  // Low blossoms are clustered along the fringes, keeping plot centers open.
+  if(!wet)for(let j=0;j<17;j++){
+   const u=rng()*6,v=.57+rng()*.34,[x,y,z]=turf(u,v),theta=rng()*tau
+   for(let i=0;i<12;i++){
+    const d=rng()*.072,a=theta+i*2.4,h=.01+.019*rng()
+    leaf(o,x+d*cos(a),y+.002,z+d*sin(a),a,.02,h,.008,deep,
+      hill?mix(0xa14e3f,0xfabe5d,rng()):mix(0x6b448c,0xd2b0ff,rng()**2))
    }
   }
-  for(let i=0;i<78;i++){
-   const [x,z]=pt(rng(),.402+rng()*.141),s=.007+rng()*.018
-   const flower=i%4===0
-   const color=flower?(i%8?0xffc5de:0xf9e399):wet?0x93ffff:hill?0xeeb28e:i%3?0xba95d7:0x6978b0
-   const h=wet?.006:.015+rng()*.042
-   for(let j=0;j<3;j++){
-    const a=j*tau/3
-    o.tri([x+s*sin(a),.004,z+s*cos(a),deep],[x+s*sin(a+2.1),.004,z+s*cos(a+2.1),soil],[x+.011,h,z,color])
+  for(let side=0;side<6;side++){
+   const outside=exposed(side)
+   const H=outside?1:.49
+   if(outside){
+    for(let j=0;j<6;j++){
+     const u=side+(j+.51)/6,[x,z]=shore(u,.81+rng()*.119)
+     const r=.052+rng()*.069,L=.26+rng()*.43,hue=rng()
+     const taper=[1,1.16,.9,.75,.26,.01]
+     // Strata on the exposed face. Angled fissures and a different taper per shard.
+     o.grid(6,5,(p,v,k,l)=>{
+      const a=p*tau+hue*6,R=r*taper[l]*(.90+.12*sin(3*a+l))
+      const shade=(.5+.42*cos(a+.64)+.15*rng())*(.9+.5*hue)
+      const color=mix([0x2d545a,0x405875,0x47407e,0x252141,0x413879,0x232143][l],0x246780,hue*.29)
+      return [x*(1-.23*v*v)+R*sin(a),-.026-L*v*(.9+.14*sin(2*a+hue)),z*(1-.15*v)+R*cos(a),scale(color,shade)]
+     })
+     if(j%2===0){
+      const h=-.13-rng()*.27
+      jewel(o,x*.93,h,z*.93,.026+rng()*.034,-.102-rng()*.18,j?0x6070db:0x56d4e6,(rng()-.5)*.48)
+     }
+    }
+    for(let j=0;j<(F.pod?4:8);j++){
+     const u=side+rng(),[x,z]=shore(u,1.025),L=.106+.429*rng()**2
+     const lean=.026*sin(u*6),vine=[]
+     for(let k=0;k<=5;k++){
+      const v=k/5,R=1+.046*sin(v*pi)
+      const X=R*x+lean*v,Y=.027-L*v,Z=z*R+.016*sin(5*v+u*9)
+      vine.push([X,Y,Z,.011-.01*v,k>3?0x48cbb1:0x14494e])
+      if(k!==5)leaf(o,X,Y,Z,u*pi/3+(k%2?1:-1),.035,-.039,.012,0x18395b,k%2?0x5bd7c5:0x2f927e)
+     }
+     tube(o,vine,0x228571,4)
+     if(j%4===0){
+      const [vx,vy,vz]=vine[4]
+      jewel(o,vx,vy,vz,.011,-.045,0x62fff9)
+      o.lamp(vx,vy-.027,vz,.092,'#51fffb',.017)
+     }
+    }
    }
-   if(flower&&!wet)ell(o,x+.01,h,z,s*.56,s*.63,s*.57,color,4,2)
-  }
-  // Fairy lanterns grow beside the path.
-  if(!wet)for(let j=0;j<3;j++){
-   const [x,z]=pt(rng(),.436)
-   for(let k=0;k<3;k++){
-    const X=x+.032*k-.032,h=.026+rng()*.061,Z=z+.028*rng()
-    tube(o,[[X,.009,Z,.006],[X+.01,h,Z,.003]],0xeeb48a,4)
-    ell(o,X+.01,h,Z,.014,.018,.014,k?0xff9dc8:pearl,5,3)
-    if(!k)o.lamp(X,h,Z,.089,'#ffb982',.019)
+   for(let j=0;j<(outside?12:4);j++){
+    const u=side+rng(),f=outside?.86+.14*rng():.84+.098*rng(),[x,y,z]=turf(u,f)
+    const stone=wet?0x335e85:hill?0x774356:0x424577
+    const Hs=H*(.45+rng()*.67)
+    boulder(o,x,y-.014,z,.062*Hs,.028*Hs+.022,rng(),stone)
+    if(!wet||outside)for(let k=0;k<9;k++){
+     const a=k*2.4+j+phase,sz=Hs*(.035+.061*rng())
+     const tint=hill?mix(0xad4250,0xffb84a,rng()):mix(0x047160,0x5be3b4,rng()**1.8)
+     leaf(o,x,y,z,a,sz,sz*(.22+rng()*.83),sz*.22,0x102b45,tint,.024)
+    }
+    if(j%5===0){
+     const c=hill?0xffbd67:j===0?0x82fff1:0xc494ff
+     for(let k=0;k<7;k++){
+      const a=k*tau/7
+      leaf(o,x,y+Hs*.058,z,a,Hs*.04,Hs*.034,.012,0x684fbb,c)
+     }
+     if(outside)o.lamp(x,y+.083,z,.101,hill?'#ffa843':j===0?'#55f3fa':'#b372ff',.014)
+    }
    }
   }
   if(t.up)lathe(o,0,0,0,[[.35,.007,deep],[.34,.048,gold],[.34,.059,cream],[.3,.063,deep],[0,.063,deep]])
  }
- // Curved trunks, tapering branches and billows of tiny flowers.
+ // Flowering sky willows. Four spreading boughs and a taller crown carry
+ // folded leaves and descending sprays. Grow each from the tile's own seed.
  function tree(o,rng,bloom,ancient,small=false){
-  const bark=0xc38c65
-  const low=ancient?0x144976:0x602157,mid=ancient?0x28c5bb:0xd43b80,high=ancient?0xbeffd6:0xffa1bc
-  tube(o,[[.025,0,0,.113],[-.052,.098,0,.081],[-.082,.16,0,.069],[-.046,.218,.01,.065],[.046,.269,0,.058],[.066,.31,0,.049],[.043,.387,0,.04],[-.044,.454,0,.029],[-.035,.548,0,.012]],bark,12)
-  for(let j=0;j<7;j++){
-   const a=j*tau/7,x=cos(a),z=sin(a)
-   tube(o,[[.202*x,.008,.176*z,.004],[.092*x,.042,.094*z,.037],[-.04,.12,0,.052],[-.054,.18,0,.042],[.045,.26,0,.024]],bark,6)
+  const bark=0xa56970,vein=0xffcc84
+  const style=rng(),violet=style<.46
+  const low=ancient?0x003c58:violet?0x391a72:0x582060
+  const mid=ancient?0x00c3be:violet?0x7228bd:0xba1e89
+  const high=ancient?0xc8fff5:violet?0xf386ff:0xff81ab
+  const mist=ancient?0x81fff2:violet?0xffc5ef:0xffcfac
+  const phase=rng()*tau,turn=cos(phase)>.15?1:-1
+  const bole=[
+   [-.018,0,.01,.119],[-.057,.079,0,.081],[-.064,.129,-.01,.067],
+   [-.032,.207,-.018,.051],[.037,.272,-.015,.048],[.069,.343,.013,.038],
+   [.054,.401,.016,.03],[.002,.472,-.016,.021],[-.082,.56,-.032,.012],[-.106,.65,-.02,.003]
+  ].map(([x,y,z,r])=>[x*turn,y,z,r])
+  tube(o,bole,0x9b5974,10)
+  for(let i=0;i<6;i++){
+   const A=i*tau/6+phase,root=[],ridge=[]
+   for(let j=0;j<3;j++){
+    const a=A+.47*j,R=[.275,.19,.125][j]
+    root.push([sin(a)*R,[.009,.027,.066][j],cos(a)*R,[.003,.017,.029][j]])
+   }
+   for(let j=1;j<8;j++){
+    const a=A+.93+j*.69,[x,y,z,r]=bole[j]
+    root.push([x+sin(a)*r*.72,y,z+cos(a)*r*.72,r*.49,j<2?0x774556:0xb27973])
+    ridge.push([x+sin(a)*r*1.12,y,z+cos(a)*r*1.12,.0045*(1-j*.11),i%2?vein:0xbe8196])
+   }
+   tube(o,root,bark,6);tube(o,ridge,vein,4)
   }
-  for(let j=0;j<8;j++){
-   const a=j*2.4+.33,x=j===7?-.056:cos(a)*(.25-.014*j),z=j===7?0:sin(a)*(.205-.011*j)
-   const h=.342+.039*j+.034*rng(),W=j===7?.208:.145+rng()*.05
-   const y=j<3?.22:.34
-   tube(o,[[0,y,0,.036],[x*.46,y+.037,z*.56,.026],[x*.85,h-.079,z*.84,.022],[x,h, z,.012]],bark)
-   for(let k of [-1,1])tube(o,[[x*.74,h-.098,z*.76,.015],[x+k*.077,h-.061,z,.01],[x+k*.1,h-.009,z,.004]],bark,5)
-   const violet=j%3===2
-   const pigment=(X,Y,Z)=>mix(mix(low,mid,.42+.52*Y-.38*X),high,-.06+.73*Y-.26*X+(violet?-.23:0)+rng()*.22)
-   ell(o,x,h,z,W,.101,W*.81,pigment,13,7,.14)
-   const count=small?7:32
-   for(let i=0;i<count;i++){
-    const t=i*2.4,d=sqrt(i/count),k=.015+rng()*.031
-    const u=x+cos(t)*W*d,v=h+.076*sqrt(1-d*d)+.035*rng(),w=z+sin(t)*W*.8*d
-    const center=scale(pigment(cos(t)*d,.8-d,sin(t)*d),.5+rng()*.54)
-    ell(o,u,v,w,k,k*.89,k,(X,Y,Z)=>mix(scale(center,.27),mix(center,high,.51),.47+.51*Y-.36*X),5,3)
-    if(i%3===0){
-     ell(o,u,v+k*.84,w,k*.29,k*.21,k*.28,i%6?high:0xffdae1,4,2)
-     if(i%15===0&&!small)o.lamp(u,v+k,w,.053,'#ffcea3',.013)
+  const arms=small?4:5
+  for(let j=0;j<arms;j++){
+   const top=j===arms-1,a=j*2.397+phase
+   const d=top?.093:.322-.012*j+rng()*.045
+   const X=sin(a)*d,Z=cos(a)*d,H=top?.758+rng()*.061:.481+.044*j+.054*rng()
+   const n=j<2?3:j<4?5:6,[sx,sy,sz]=bole[n]
+   const w=top?.208:.113+rng()*.053
+   const bough=[[sx,sy,sz,.032],[sx*.67+X*.28,sy+.065,Z*.29,.026],
+    [X*.66,H-.138,Z*.63,.018],[X*.86,H-.101,Z*.9,.016],[X,H-.053,Z,.011],[X,H,.002+Z,.005]]
+   tube(o,bough,0xba827b,7)
+   for(const dir of [-1,1]){
+    const u=a+dir*1.13
+    tube(o,[[X*.66,H-.138,Z*.63,.015],[X*.84+w*.4*sin(u),H-.085,Z*.8+w*.4*cos(u),.009],
+     [X+w*.75*sin(u),H-.012,Z+w*.75*cos(u),.002]],bark,5)
+   }
+   // Each bough forms a fan, with a dark underlayer and a luminous crown.
+   const leafCount=small?37:114
+   for(let k=0;k<leafCount;k++){
+    const t=k*2.39996+a,dist=sqrt(k/leafCount),r=w*dist*(.85+.18*rng())
+    const x=X+r*sin(t),z=Z+r*cos(t)
+    const y=H+.032-.071*dist*dist+.032*rng()+.015*sin(t*3+j)
+    const key=.28-.27*sin(t)*dist+.22*rng()+.11*sin(phase+j)
+    const hue=mix(mid,high,key+.21-.68*dist)
+    const litTip=mix(hue,mist,.26*rng()**3)
+    const length=.041+.051*rng()
+    leaf(o,x,y-.041,z,t+.59,length,.029-.076*dist,.032,low,mix(low,hue,.55),.024)
+    leaf(o,x,y,z,t-.27,length,.064-.092*dist,.024+rng()*.017,mix(low,mid,.19),litTip,.024)
+    if(k%3===0)leaf(o,x,y+.021,z,t+.88,length*.69,.055-.04*dist,.014,hue,mix(high,mist,rng()*.66),.017)
+   }
+   // Curtains of wisteria, tapering into threads of living light.
+   const sprays=small?6:18
+   for(let k=0;k<sprays;k++){
+    const t=k*tau/sprays+j+rng()*.08,r=w*(.73+rng()*.37)
+    const x=X+sin(t)*r,z=Z+cos(t)*r,y=H-.012
+    const L=.086+rng()**1.95*(top?.214:.311),reach=.042+.029*rng()
+    const tint=mix(mid,high,.26+rng()*.54)
+    let last
+    const N=small?4:8
+    for(let m=0;m<=N;m++){
+     const f=m/N,R=reach*(1-(1-f)**3)
+     const u=x+sin(t)*R+.016*sin(f*4+k),v=y-L*f,b=z+cos(t)*R+.012*sin(f*5+j)
+     const color=mix(mix(low,tint,.38+f*.64),mist,max(0,f-.39)**2*2.7)
+     const p=[u,v,b,color]
+     if(m){
+      const s=.012*(1-f)+.0026
+      o.tri(last,[last[0]+s,last[1],last[2]+.004,color],p)
+      o.tri(last,[last[0]-.004,last[1],last[2]+s,color],p)
+      const l=.028*(1-f)+.008
+      leaf(o,u,v,b,t+(m%2?1:-1)*.94,l,-l*1.13,l*.53,mix(low,tint,.66),color,.004)
+     }
+     last=p
+    }
+    if(k%4===0){
+     const [u,v,b]=last
+     jewel(o,u,v,b,.007,-.021,mist)
+     if(!small&&k%8===0)o.lamp(u,v-.014,b,.112,ancient?'#5effeb':'#ff8de4',.015)
     }
    }
-   if(bloom&&j%2===0)o.lamp(x,h+.066,z,.165,'#ffab6b',.039)
+   if(!small){
+    o.lamp(X,H+.043,Z,.169,ancient?'#52fff0':violet?'#ce58ff':'#fe4d9a',0)
+    if(bloom)o.lamp(X-.021,H+.09,Z,.127,'#ffca79',.037)
+   }
   }
-  for(let i=0;i<34;i++){
-   const a=rng()*tau,d=.125+rng()*.27
-   ell(o,d*sin(a),.014,d*cos(a),.015,.008,.009,i%3?mid:high,4,2)
+  // Ripples of fallen petals and a pool of reflected light under the canopy.
+  for(let i=0;i<82;i++){
+   const a=rng()*tau,d=.08+rng()*.318,x=d*sin(a),z=d*cos(a)
+   leaf(o,x,.014,z,a+.91,.016+rng()*.023,.002,.009,mid,mix(mist,high,rng()),.003)
+  }
+  if(!small){
+   o.node.userData.fireflies=phase
+   o.lamp(0,.098,0,.29,ancient?'#77fff0':'#fd78e4',0)
   }
  }
  function windowLight(o,a,r,y,w,h,ox=0,oz=0){
@@ -380,15 +538,33 @@ const Sculpt=(()=>{
   }
   a.lamp(0,0,0,.285,'#ff98ed',.061);motion(a.finish(),'bob',1.55)
  }
+ function peaks(o,rng){
+  for(const [x,z,r,h] of [[-.194,.035,.142,.317],[.06,-.08,.221,.545],[.217,.115,.14,.242],[.002,.18,.108,.165]]){
+   const phase=rng()*tau
+   const profile=[1,.971,.775,.736,.51,.336,.17,0]
+   o.grid(16,7,(u,v,k,j)=>{
+    const a=u*tau
+    const rock=sin(5*a+phase)*.13+sin(7*a+6.4)*.09
+    const R=r*profile[j]*(1+rock)
+    const ice=j===6||j===7||j===5&&rock<.01
+    const stone=mix(0x55344a,0xef9761,.32+.28*v-.26*sin(a)+rock)
+    const tint=ice?mix(0x99a6d2,0xffefc5,.69-.29*sin(a)+rock):stone
+    return [x+R*sin(a)+.049*v,h*v*(1+.43*rock*(1-v*v)),z+R*cos(a),tint]
+   })
+  }
+ }
  function tile(t,seed,F={}){
   const o=make(),rng=Game.random(seed*341+712)
   foundation(o,t,rng,F)
-  const a=make(o,0,t.up?.065:.008,0,(t.up?1.09:1)*(F.crown?1.13:1)*(F.hero?1.13:1),rng()*.49-.245)
+  // Shoreline changes must not regrow or turn existing trees.
+  const flora=Game.random(seed*347+183)
+  const size=t.id===2?(F.hero?1.13:.863):F.hero?1.13:1
+  const a=make(o,0,t.up?.065:.008,0,(t.up?1.09:1)*(F.crown?1.13:1)*size,flora()*.68-.34)
   switch(t.id){
    case 0:observatory(a);break
    case 1:home(a);if(F.pair){const m=make(a,.234,0,.21,.49);home(m);m.finish()}break
-   case 2:tree(a,rng,F.bloom,F.crown==='tree')
-    if(F.grove){const m=make(a,.254,0,.171,.434);tree(m,rng,false,false,true);m.finish()}break
+   case 2:tree(a,flora,F.bloom,F.crown==='tree')
+    if(F.grove){const m=make(a,.282,0,.208,.349);tree(m,flora,false,false,true);m.finish()}break
    case 3:
     for(let i=-2;i<=2;i++)jewel(a,i*.111,0,i%2*.082,i?.102:.158,.684-.143*abs(i),i?0xf796ef:0xac77ff,i*.198)
     a.lamp(0,.293,0,.37,'#ef7bff',.082);break
@@ -400,9 +576,7 @@ const Sculpt=(()=>{
      a.lamp(x,h,z,.25,'#3cfbff',.038)
     }break
    case 5:palace(a);break
-   case 6:
-    for(let i=-1;i<=1;i++)lathe(a,i*.151,0,i*.062,[[.186,.005,0x6c405c],[.15,.15,0x9e5772],[.076,i?.244:.342,0xffb379],[.071,i?.247:.349,cream],[0,i?.34:.501,0xfff2bb]],7)
-    break
+   case 6:peaks(a,flora);break
    case 7:mill(a);break
    case 8:keeper(a);break
    case 10:moth(a);break
