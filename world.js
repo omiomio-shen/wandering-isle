@@ -14,15 +14,16 @@ const World=(()=>{
  }catch{canvas=document.createElement('canvas')}
  if(!hardware)renderer=triangleRenderer(canvas,K)
  canvas.className='worldCanvas';canvas.setAttribute('aria-hidden','true')
- const scene=new K.Scene(),sun=new K.DirectionalLight(0xffe1b2,2.57),rim=new K.DirectionalLight(0xadcaff,2.2)
- sun.position.set(-5.2,7.2,4.6);rim.position.set(5,2.4,-8.2)
- scene.add(sun,rim,new K.HemisphereLight(0xfff2ff,0x9288ff,2.05))
+ const halos=document.createElement('canvas')
+ halos.className='worldCanvas halos';halos.setAttribute('aria-hidden','true')
+ const light=halos.getContext('2d')
+ const scene=new K.Scene()
  const ortho=new K.OrthographicCamera(-1,1,1,-1,.1,120)
  const lens=new K.PerspectiveCamera(34,1,.1,60)
  const land=S.frame(),gallery=S.frame(),pods=S.frame()
  scene.add(land,gallery,pods)
  const entries=new Map(),miniatures=new Map()
- let hero=false,cam,slot,dragging=false,last=0,spin=.24,elevation=.43,dirty=true
+ let hero=false,cam,slot,dragging=false,last=0,spin=-.127,elevation=.364,dirty=true
  const view={yaw:.22,pitch:.79}
  const reset=()=>{view.yaw=.22;view.pitch=.79}
  const clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
@@ -32,11 +33,15 @@ const World=(()=>{
  }
  function use(host,w,h,title){
   slot=host
-  if(canvas.parentNode!==host)host.prepend(canvas)
+  if(canvas.parentNode!==host){host.prepend(halos);host.prepend(canvas)}
+  const scale=Math.min(1.5,devicePixelRatio)
+  if(halos.width!==Math.round(w*scale)||halos.height!==Math.round(h*scale)){
+   halos.width=Math.round(w*scale);halos.height=Math.round(h*scale)
+  }
   hero=gallery.visible=title
   land.visible=pods.visible=!title
   cam=title?lens:ortho
-  const d=Math.min(Math.max(devicePixelRatio,1.24),2,Math.sqrt((hardware?2700000:960000)/(w*h)))
+  const d=Math.min(Math.max(devicePixelRatio,1.58),2,Math.sqrt((hardware?2700000:1320000)/(w*h)))
   renderer.resize(Math.max(1,Math.round(w*d)),Math.max(1,Math.round(h*d)))
   dirty=true
  }
@@ -49,22 +54,81 @@ const World=(()=>{
    case 'orbit':o.rotation.y=u;break
    case 'bob':o.position.y=data.base+.044*Math.sin(u);break
    case 'wing':o.rotation.y=Math.sign(u||data.speed)*(.38+.54*Math.sin(t*3.5));break
-   case 'fluke':o.rotation.z=.27*Math.sin(u);break
-   case 'swim':o.position.y=data.base+.081*Math.cos(u);o.rotation.z=.085*Math.sin(u);break
+  }
+ }
+ // Soft light bleeds and starbursts follow their anchors in camera space.
+ const point=new K.Vector3(),cameraPoint=new K.Vector3(),sprites=new Map()
+ function aura(x,y,r,color,size){
+  if(r<1)return
+  let image=sprites.get(color)
+  if(!image){
+   image=document.createElement('canvas');image.width=image.height=96
+   const c=image.getContext('2d'),g=c.createRadialGradient(48,48,0,48,48,48)
+   g.addColorStop(0,color+'c8');g.addColorStop(.15,color+'88')
+   g.addColorStop(.44,color+'41');g.addColorStop(1,color+'00')
+   c.fillStyle=g;c.fillRect(0,0,96,96);sprites.set(color,image)
+  }
+  light.drawImage(image,x-r,y-r,2*r,2*r)
+  if(size<1.3)return
+  light.fillStyle='#fffde5';light.beginPath()
+  for(let i=0;i<8;i++){
+   const a=TAU*i/8,s=i%2?.145*size:size
+   light.lineTo(x+Math.cos(a)*s*.72,y+Math.sin(a)*s)
+  }
+  light.fill()
+ }
+ function shine(t){
+  const w=halos.width,h=halos.height
+  light.clearRect(0,0,w,h)
+  light.globalCompositeOperation='lighter'
+  const focal=h*.5*cam.projectionMatrix.elements[5]
+  scene.traverseVisible(o=>{
+   if(!o.userData.lamps)return
+   cameraPoint.setFromMatrixPosition(o.matrixWorld).applyMatrix4(cam.matrixWorldInverse)
+   const scale=focal*(hero?1/-cameraPoint.z:1)*o.matrixWorld.getMaxScaleOnAxis()
+   if(o.userData.water){
+    const rng=Game.random(321)
+    for(let i=0;i<107;i++){
+     const a=(rng()-.5)*.72,u=(rng()+t*.61)%1,r=.584+.065*u+rng()*.024
+     point.set(r*Math.sin(a),-u*u*.89,r*Math.cos(a)).applyMatrix4(o.matrixWorld).project(cam)
+     light.globalAlpha=.91*(1-u*u)
+     aura(w*(.5+point.x*.5),h*(.5-point.y*.5),scale*.046,'#8affef',scale*(.011+rng()*.009))
+    }
+   }
+   for(const {x,y,z,r,col,spark} of o.userData.lamps){
+    point.set(x,y,z).applyMatrix4(o.matrixWorld).applyMatrix4(cam.matrixWorldInverse)
+    const depth=(point.z-cameraPoint.z)/scale*(hero?1/-cameraPoint.z:1)*focal
+    if(depth<-.11&&!spark)continue
+    point.applyMatrix4(cam.projectionMatrix)
+    const pulse=.9+.21*Math.sin(2*t+x*41+y*35+z*26)
+    light.globalAlpha=(spark?.63:.34)*clamp(1+depth*4,.18,1)*pulse
+    aura(w*(.5+point.x*.5),h*(.5-point.y*.5),scale*r,col,scale*spark*pulse)
+   }
+  })
+  if(hero){
+   const rng=Game.random(7013)
+   for(let i=0;i<135;i++){
+    const a=rng()*TAU,d=1.3+.86*rng(),l=rng(),u=(l+t*.066)%1
+    point.set(d*Math.sin(a),2.9*u-1.44,d*Math.cos(a)).project(cam)
+    light.globalAlpha=.75*Math.sin(u*Math.PI)**2
+    const r=(.002+rng()*.015)*h
+    aura(w*(.5+point.x*.5),h*(.5-point.y*.5),r,i%3?'#ffbe6d':'#87efff',r*.43)
+   }
   }
  }
  let lastTick=0
  function paint(now){
   const t=reduced.matches?0:now*.001
   if(hero){
-   if(!dragging&&!reduced.matches)spin+=Math.min(60,now-lastTick)*.00011
+   if(!dragging&&!reduced.matches)spin+=Math.min(60,now-lastTick)*.000081
    const d=cam.userData.distance
-   cam.position.set(d*Math.sin(spin)*Math.cos(elevation),d*Math.sin(elevation)+.07,d*Math.cos(spin)*Math.cos(elevation))
-   cam.lookAt(0,.07,0)
+   cam.position.set(d*Math.sin(spin)*Math.cos(elevation),d*Math.sin(elevation)+.105,d*Math.cos(spin)*Math.cos(elevation))
+   cam.lookAt(0,.105,0)
   }
   lastTick=now
   scene.traverseVisible(o=>move(o,t))
   renderer.render(scene,cam,hero||dirty)
+  shine(t)
   dirty=false
  }
  function loop(now){
@@ -76,43 +140,14 @@ const World=(()=>{
   }
  }
  requestAnimationFrame(loop)
- function whale(){
-  const o=S.frame(),body=0x517dda
-  S.orb(o,body,-.098,0,0,.44,.223,.208)
-  S.orb(o,0xc4eeff,-.146,-.061,0,.393,.177,.196)
-  S.stick(o,body,[.14,.012,0],[.59,.127,0],.17,.042,12)
-  const tail=S.motion(S.part(o,.56,.119,0),'fluke',1.77)
-  for(const side of [-1,1]){
-   S.orb(tail,body,.074,.029,.093*side,.087,.044,.171).rotation.y=side*.79
-   const fin=S.orb(o,0x709ef1,.018,-.119,.227*side,.099,.053,.205)
-   fin.rotation.y=side*.75;fin.rotation.x=side*.44
-   S.orb(o,0x0d142b,-.33,.014,side*.18,.031,.033,.022)
-   S.orb(o,0xfff5b5,-.341,.025,side*.198,.008,.009,.009,true)
-   for(let i=0;i<5;i++)S.orb(o,0xffea92,-.25+i*.086,.135,.151*side,.011,.011,.011,true)
-  }
-  return S.batch(o)
- }
  function exhibit(){
-  const tiles=[[5,0,0,.39],[1,0,1,0],[2,1,0,.09],[7,1,-1,.19],[2,0,-1,.04],[0,-1,0,.15],[1,-1,1,.03]]
-  for(const [id,u,v,h] of tiles){
-   const piece=S.tile({id,kind:id===7?6:id===0?4:0},74+u*10+v,{hero:true,crown:id===5?'city':null,bloom:id===2})
+  const tiles=[[5,0,0,.271,0],[1,0,1,.01,0],[2,1,0,.09,0],[7,1,-1,.175,0],[2,0,-1,.09,0],[0,-1,0,.15,0],[null,-1,1,.017,4]]
+  for(const [id,u,v,h,kind] of tiles){
+   const piece=S.tile({id,kind},74+u*10+v,{hero:true,crown:id===5?'city':null,bloom:id===2})
    piece.position.set(u+v*.5,h,v*.866);gallery.add(piece)
+   if(kind===4)piece.add(S.falls())
   }
-  const captain=whale();captain.position.set(-.9,-.64,1.29);captain.rotation.y=-.34
-  gallery.add(S.motion(captain,'swim',1.43))
-  const rng=Game.random(257),bits=S.frame()
-  for(let i=0;i<61;i++){
-   const a=rng()*TAU,r=1.48+rng()*.76,h=rng()*2.54-1.19
-   const x=Math.sin(a)*r,z=Math.cos(a)*r
-   if(i%5===0){
-    const b=S.crystal(bits,x,h,z,.035+rng()*.029,.097+rng()*.18,0x8072dd,0x84e9f3)
-    b.rotation.z=a
-   }else S.star(bits,x,h,z,.008+rng()*.025).rotation.y=a
-  }
-  S.hoop(bits,0xffde99,0,-.4,0,1.86,.004,1.27,true,100)
-  S.hoop(bits,0xb5e5fe,0,-.41,0,1.89,.002,1.27,true,100)
-  gallery.add(S.batch(bits))
-  for(const [x,y,z,id,size] of [[-1.81,.81,-1.31,2,.42],[1.71,.58,-1.14,3,.37],[1.66,-.56,.95,2,.31]]){
+  for(const [x,y,z,id,size] of [[-1.96,.69,-1.01,2,.34],[1.81,.33,-1.14,3,.35],[1.83,-.186,.593,1,.24]]){
    const a=S.tile({id,kind:0},id*52,{hero:true});a.position.set(x,y,z);a.scale.setScalar(size)
    gallery.add(S.motion(a,'bob',size*3))
   }
@@ -124,7 +159,7 @@ const World=(()=>{
   const w=box.clientWidth,h=box.clientHeight
   if(!w||!h)return
   use(box,w,h,true)
-  lens.aspect=w/h;lens.userData.distance=Math.max(6.65,7.79/lens.aspect)
+  lens.aspect=w/h;lens.userData.distance=Math.max(6.07,7.82/lens.aspect)
   lens.updateProjectionMatrix()
   paint(performance.now())
  }
