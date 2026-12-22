@@ -22,6 +22,9 @@ function chime(full=false){
  }catch{}
 }
 const paths={
+ spinLeft:'M3 4v6h6 M3 10a9 9 0 1 1 2 8',
+ spinRight:'M21 4v6h-6 M21 10a9 9 0 1 0-2 8',
+ recenter:'M12 2 3 7v10l9 5 9-5V7z M3 7l9 5 9-5 M12 12v10',
  back:'M4 8h16M4 16h16',undo:'M9 5 3 10l6 5M4 10h11q6 0 5 9',
  close:'M5 5l14 14M5 19 19 5',chart:'M4 20V9m8 11V4m8 16v-8',
  plus:'M5 12h14M12 5v14',minus:'M5 12h14',
@@ -68,6 +71,13 @@ function titleScreen(){
   '<div class="stack">'+(active?resume:first)+
   '<div class="center">'+btn('help',ico('help')+'How to play','textbtn')+btn('records',ico('score')+'Records','textbtn')+'</div></div>'+
   (!persistent?'<small>Saving unavailable on this device</small>':'')+'</section>'
+ const show=document.createElement('div')
+ show.id='showcase'
+ show.setAttribute('aria-label','A rotating 3D island with a palace, cottages and flowering trees')
+ show.innerHTML='<div class="orbitHint">↔ &nbsp; Drag to rotate</div>'
+ app.querySelector('.cover').after(show)
+ World.title()
+ World.handleDrag(show,()=>{})
 }
 function enterGame(){
  dialog.close()
@@ -88,6 +98,7 @@ function chooseJourney(){
   btn('new','Full game · 30 turns','primary',30)+btn('new','Quick game · 9 turns','sub',9)+btn('close','Back','textbtn'))
 }
 function startGame(k){
+ if(variant==='relics')World.reset()
  const seed=k==='same'||k==='length'||!data.game?g.seed:newSeed()
  const limit=k==='same'?g.limit:k==='length'?(g.limit===9?30:9):+k
  guide=null;reclaiming=false
@@ -332,9 +343,17 @@ function tip(){
  }
  return '<div><b>Choose a world, then place its tile.</b> Visible worlds are free. A ? costs 4 ✦.<small>Choose a building to preview points and income on every plot.</small></div>'
 }
-let layout
+let layout,orbitFrame
+function orbitDraw(){
+ cancelAnimationFrame(orbitFrame)
+ orbitFrame=requestAnimationFrame(draw)
+}
 function draw(){
  if($('field'))layout=Maps.field($('field'),$('hits'),g,false,reclaiming?null:shop,reclaiming?null:pick,zoom,!reclaiming&&highlight,reclaiming,tracked())
+ if(variant==='relics'&&zoom===1&&$('sheet')){
+  $('sheet').style.touchAction='none'
+  World.handleDrag($('sheet'),orbitDraw)
+ }
 }
 function render(){
  const placing=!!g.pending||reclaiming
@@ -349,6 +368,7 @@ function render(){
  '<div class="rival">'+benchmark()+journeyStatus()+wonderChip()+
  '</div>'+
  '<div class="space"><div id="view"><div id="sheet"><canvas id="field"></canvas><div id="hits"></div></div></div>'+
+ (variant==='relics'?'<div class="orbitPad">'+circle('spinLeft','Rotate left')+circle('recenter','Reset 3D view')+circle('spinRight','Rotate right')+'</div>':'')+
  '<div class="zoom">'+circle('zoom',zoom===1?'Zoom in':'Fit map',zoom===1?'plus':'minus')+circle('chart',highlight?'Hide tile values':'Show tile values','chart',highlight,placing)+circle('undo',reclaiming?'Cancel land preview':g.pending?'Back to voyages':'Undo action','undo',false,reclaiming?false:g.pending?g.pending.paid:!undo.length)+'</div></div>'+
  '<div class="tipWrap">'+guideBar()+'<div class="tip" aria-live="polite">'+tip()+'</div></div>'+
  '<div class="dock">'+spirits()+'<footer>'+[1,2,7,5].map(id=>{
@@ -442,6 +462,11 @@ document.addEventListener('click',ev=>{
  if(a==='help')return help()
  if(a==='menu')return menu()
  if(a==='new')return data.game&&!g.done?confirmNew(k):startGame(k)
+ if(a==='spinLeft'||a==='spinRight'||a==='recenter'){
+  if(a==='recenter')World.reset()
+  else World.view.yaw+=(a==='spinLeft'?-1:1)*Math.PI/6
+  return draw()
+ }
  if(a==='zoom'){
   zoom=zoom===1?1.8:1;render()
   const v=$('view');return v.scrollTo((v.scrollWidth-v.clientWidth)/2,(v.scrollHeight-v.clientHeight)/2)
@@ -513,7 +538,7 @@ document.addEventListener('click',ev=>{
   else if(variant&&E.value(g).points>before)toast('Trees in bloom · +'+(E.value(g).points-before)+' pts')
  }
 })
-addEventListener('resize',()=>{Art.sky();draw()})
+addEventListener('resize',()=>{Art.sky();if(atHome())World.title();else draw()})
 Art.atlas.onload=draw
 document.fonts.ready.then(draw)
 Art.sky()

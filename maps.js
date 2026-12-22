@@ -135,6 +135,7 @@ const Maps=(()=>{
   const shown=visible?targets:[]
   const owned=Object.keys(outward?g.seen:g.land)
   const rows=[...owned,...shown,...sites].map(k=>{
+   if(isle){const [u,v]=World.project(k);return {k,u,v,node:false}}
    let [u,v]=T.point(k)
    return {k,u,v:v*(outward?1.15:both?.96:.855),node:shown.includes(k)}
   })
@@ -146,14 +147,23 @@ const Maps=(()=>{
   const rim=isle&&owned.length>=13?Math.min(zoom*94,Math.max(zoom*45,span*.16),span*.23):Math.min(tall?ch*.205:cw*.195,144*zoom)
   const margin=flying?rim:0
   const width=cw-(!tall?2*margin:0),height=ch-(tall?2*margin:0)
-  const unit=Math.min(width/(right-left+1.27),height/(bottom-top+(isle?1.74:1.97)),zoom*155)
+  const unit=Math.min(width/(right-left+1.27),height/(bottom-top+(isle?2.18:1.97)),zoom*(isle?202:155))
   const project=(u,v)=>[cw*.5+(u-(right+left)/2)*unit,ch*.5+(v-(top+bottom)/2)*unit]
-  const pos=k=>{let [u,v]=T.point(k);return project(u,v*(outward?1.15:both?.96:.855))}
+  const pos=k=>{if(isle)return project(...World.project(k));let [u,v]=T.point(k);return project(u,v*(outward?1.15:both?.96:.855))}
   const center=pos('0,0')
+  const pieces3D=[],voyages3D=[]
+  const corners=isle?Array.from({length:6},(_,i)=>{
+   const a=i*Math.PI/3-World.view.yaw
+   return [Math.sin(a),Math.cos(a)*Math.sin(World.view.pitch)]
+  }):[]
   function button(x,y,d,what,key,title){
    const b=document.createElement('button')
    if(ship&&what==='go')b.dataset.angle=Math.atan2(y-center[1],x-center[0]);b.className='hit';b.dataset.action=what;b.dataset.key=key;b.title=title;b.setAttribute('aria-label',title)
    b.style.cssText='left:'+x+'px;top:'+y+'px;width:'+d+'px;height:'+d*(what==='go'?1:.78)+'px'
+   if(isle&&what!=='go'){
+    b.style.width=b.style.height=unit*1.16+'px'
+    b.style.clipPath='polygon('+corners.map(([u,v])=>(50+u*50)+'% '+(50+v*50)+'%').join(',')+')'
+   }
    buttons.appendChild(b)
   }
   const visit=(k,x,y,s,big)=>{
@@ -175,7 +185,8 @@ const Maps=(()=>{
    }
    const item=g.sky[k],r=k===g.rival?.target
    let kind=item===4||item===6?item:0
-   tile(c,x,y,s,{id:item,kind},k,r,false,true)
+   if(isle)voyages3D.push([k,x,y,s,item])
+   else tile(c,x,y,s,{id:item,kind},k,r,false,true)
    const tx=T.finds[item],px=big?Math.min(14*zoom,Math.max(11,s*.195)):Math.min(14*zoom,Math.max(10,s*.18))
    const desc={2:'+7 ✦',3:'+2 ✦/t',4:'+3 ✦',6:'+40',9:'Whale',10:'Moth',11:'+100'}[item]
    label(c,x,y+s*.32,g.magic&&[6,11].includes(item)?desc+' pts':desc,px,r?'#fff':'#fff3be',r?'#a62c62':'#241b45')
@@ -183,7 +194,7 @@ const Maps=(()=>{
    const notice=r?' Lyra’s target.':''
    button(x,y-s*.075,s*1.03,'go',k,T.modes[g.mode][2]+' '+tx[0]+' · '+tx[2]+notice)
   }
-  c.save();glow(c,cw/2,ch*.51,Math.min(width,height)*.52,'#7664e958');c.restore()
+  if(!isle)glow(c,cw/2,ch*.51,Math.min(width,height)*.52,'#7664e958')
   if(visible){
    // Beyond the frontier only the mist is visible.
    for(const k of T.frontier(g.seen).flatMap(T.neighbors).filter((k,i,a)=>i===a.indexOf(k)&&!g.seen[k]&&!shown.includes(k)&&g.sky[k])){
@@ -211,11 +222,11 @@ const Maps=(()=>{
    slots.sort((a,b)=>a.a-b.a)
    for(let i=0;i<order.length;i++){
     let {x,y}=slots[i],k=order[i].k
-    path(c,center,[x,y],g.rival?.target===k?'#ec89aea6':'#9ee6f899',1.6)
+    if(!isle)path(c,center,[x,y],g.rival?.target===k?'#ec89aea6':'#9ee6f899',1.6)
     sat.push([k,x,y,Math.min(margin*.72,(tall?cw:ch)*.235),true])
    }
   }
-  if(ship&&!landing){
+  if(ship&&!landing&&!isle){
    const minY=project(left,bottom)[1]+unit*.74
    const wake=Math.min(unit*.93,90)
    const xx=project(left,0)[0],yy=Math.min(minY,ch-margin*(tall?1:0)-wake*.04)
@@ -246,7 +257,8 @@ const Maps=(()=>{
      c.translate(x,y)
      glow(c,0,0,unit*.57,reclaiming?'#ffd27696':'#67fff172')
      c.beginPath()
-     for(let n=0;n<6;n++)c.lineTo(Math.sin(n*Math.PI/3)*unit*.487,-Math.cos(n*Math.PI/3)*unit*.356)
+     if(isle)for(const [u,v] of corners)c.lineTo(u*unit*.485,v*unit*.485)
+     else for(let n=0;n<6;n++)c.lineTo(Math.sin(n*Math.PI/3)*unit*.487,-Math.cos(n*Math.PI/3)*unit*.356)
      c.closePath()
      c.fillStyle=reclaiming?'#57344ce8':'#124363c9';c.fill()
      c.strokeStyle=reclaiming?'#ffdb8e':'#99fff0';c.lineWidth=Math.max(1.4,unit*.018);c.setLineDash([5,3]);c.stroke()
@@ -273,32 +285,42 @@ const Maps=(()=>{
    }
    const t=g.land[k],empty=t.id===null,preview=empty&&id!=null
    const lit=g.magic&&!empty&&(rules.spirits[id]?.[1]===t.id||bonds.some(b=>b.other===k))
-   if(lit)glow(c,x,y-unit*.1,unit*.78,'#ffe490b0')
-   tile(c,x,y,unit,t,k,k===selected||k===g.latest||lit,preview)
-   if(g.variant&&t.id===2){
-    const group=rules.forest(g,k),bloom=g.turn-t.born>=3
-    if(group.size>=3){
-     // Little saplings and fireflies appear when a grove awakens.
-     for(const side of [-1,1])piece(c,2,x+side*unit*.265,y+unit*.188,unit*.35)
-     glow(c,x,y-.2*unit,unit*.56,'#ffa0d84d')
-    }
-    if(bloom){
-     glow(c,x,y-.4*unit,unit*.42,'#ffea9c77')
-     for(let i=0;i<12;i++){
-      const a=i*2.4
-      disk(c,x+unit*.34*Math.sin(a),y+unit*(.215*Math.cos(a)-.37),unit*(i%3?.012:.022),'#fff4a8')
+   const crown=crowns.find(([,w])=>w.center===k)
+   if(isle){
+    pieces3D.push({k,t,seed:keynum(k),flags:{
+     edge:k===selected||k===g.latest||lit?0xffdc86:preview?0x85fff5:0,
+     pair:t.id===1&&T.neighbors(k).some(j=>g.land[j]?.id===1),
+     bloom:t.id===2&&g.turn-t.born>=3,grove:t.id===2&&rules.forest(g,k).size>=3,
+     crown:crown?.[0]
+    }})
+    if(t.up&&!chart)badges.push(()=>label(c,x,y+.18*unit,'II',Math.max(10,unit*.116),'#ffea99','#362155'))
+   }else{
+    if(lit)glow(c,x,y-unit*.1,unit*.78,'#ffe490b0')
+    tile(c,x,y,unit,t,k,k===selected||k===g.latest||lit,preview)
+    if(g.variant&&t.id===2){
+     const group=rules.forest(g,k),bloom=g.turn-t.born>=3
+     if(group.size>=3){
+      // Little saplings and fireflies appear when a grove awakens.
+      for(const side of [-1,1])piece(c,2,x+side*unit*.265,y+unit*.188,unit*.35)
+      glow(c,x,y-.2*unit,unit*.56,'#ffa0d84d')
+     }
+     if(bloom){
+      glow(c,x,y-.4*unit,unit*.42,'#ffea9c77')
+      for(let i=0;i<12;i++){
+       const a=i*2.4
+       disk(c,x+unit*.34*Math.sin(a),y+unit*(.215*Math.cos(a)-.37),unit*(i%3?.012:.022),'#fff4a8')
+      }
      }
     }
+    if(g.variant&&t.id===1&&T.neighbors(k).some(j=>g.land[j]?.id===1)){
+     piece(c,1,x+unit*.24,y+.17*unit,unit*.36)
+    }
+    if(g.variant&&t.id===5&&!T.neighbors(k).some(j=>g.land[j]?.id===5)){
+     glow(c,x,y-.53*unit,.35*unit,'#ffdb6c99')
+     c.font=Math.max(11,unit*.21)+'px serif';c.fillStyle='#fff5bc';c.textAlign='center';c.fillText('✦',x,y-.54*unit)
+    }
+    if(crown)landmark(c,x,y,unit,crown[0],t.id)
    }
-   if(g.variant&&t.id===1&&T.neighbors(k).some(j=>g.land[j]?.id===1)){
-    piece(c,1,x+unit*.24,y+.17*unit,unit*.36)
-   }
-   if(g.variant&&t.id===5&&!T.neighbors(k).some(j=>g.land[j]?.id===5)){
-    glow(c,x,y-.53*unit,.35*unit,'#ffdb6c99')
-    c.font=Math.max(11,unit*.21)+'px serif';c.fillStyle='#fff5bc';c.textAlign='center';c.fillText('✦',x,y-.54*unit)
-   }
-   const crown=crowns.find(([,w])=>w.center===k)
-   if(crown)landmark(c,x,y,unit,crown[0],t.id)
    const included=guide?.tiles.includes(k)
    if(included||guide?.targets.includes(k))traces.push(()=>trace(c,x,y,unit,included,guide.center===k))
    let detail=crown?' · '+Wonders.catalog[crown[0]].title:''
@@ -350,7 +372,7 @@ const Maps=(()=>{
    }
    if(landing)continue
    const name=empty?(t.kind===4?'Lake':t.kind===6?'Hill':'Meadow'):g.magic?rules.name(t.id):t.id===0?'Observatory':T.pieces[t.id][0]
-   button(x,y-(empty?0:.105*unit),unit*.96,'plot',k,name+detail)
+   button(x,y-(empty||isle?0:.105*unit),unit*.96,'plot',k,name+detail)
    if(isle&&!chart&&!empty&&unit>=31){
     const el=buttons.lastElementChild
     const effect=({1:'hearth',2:'petal',5:'hearth',7:'hearth',0:'glint',3:'glint',8:'glint',10:'glint',11:'glint'})[t.id]
@@ -368,6 +390,7 @@ const Maps=(()=>{
   for(const fn of traces)fn()
   for(const fn of badges)fn()
   for(let args of sat)visit(...args)
+  if(isle)World.field(canvas.parentElement,cw,ch,unit,(right+left)/2,(top+bottom)/2,pieces3D,voyages3D)
   return {unit,pos}
  }
  return {mini,field}
