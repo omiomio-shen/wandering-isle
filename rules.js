@@ -107,7 +107,10 @@ function claim(g,k,direction,landing){
 }
 function need(g){
  const count=id=>Object.values(g.land).filter(t=>t.id===id).length
- return Math.max(0,2*(count(5)+1)-count(1))
+ const next=count(5)+1
+ // In Wandering Isle, palaces four and up each need one additional cottage.
+ const required=2*next+(g.variant==='relics'?Math.max(0,next-3):0)
+ return Math.max(0,required-count(1))
 }
 function build(g,k,id){
  const t=g.land[k],p=pieces[id]

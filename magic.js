@@ -160,7 +160,7 @@ const wonderReward=(points,income,unit='pts')=>'+'+num(points)+' '+unit+(income?
 function wonderBook(){
  const cards=E.wonders(g).map(w=>{
   const status=w.done?'Awakened on turn '+w.turn:w.count+' / '+w.total+' '+w.unit
-  const hint=w.done||g.done?'':w.key==='tree'&&w.missingCenter?'Plant the center tree first.':w.key==='moon'&&w.missingCenter?'Build a cottage, mill or palace in the center.':w.key==='city'?'Each palace needs two cottages on your island.':''
+  const hint=w.done||g.done?'':w.key==='tree'&&w.missingCenter?'Plant the center tree first.':w.key==='moon'&&w.missingCenter?'Build a cottage, mill or palace in the center.':w.key==='city'?'Six cottages unlock the first three palaces. Each later palace needs three more.':''
   const action=guide===w.key?'Hide guide':w.done?'Show landmark':'Show on map'
   return '<section class="wonderCard '+w.key+(w.done?' earned':'')+'"><div class="wonderName">'+sprite(w.icon)+
    '<div><h3>'+w.title+'</h3><strong>'+wonderReward(w.points,w.income,'points')+'</strong></div></div>'+
@@ -402,7 +402,7 @@ function render(){
  draw();$('view').scrollTo(left,top)
 }
 function select(id){
- if(id===5&&T.need(g))return toast('Build '+missing()+' to unlock a palace.')
+ if(id===5&&T.need(g))return toast('Build '+missing()+' to unlock the next palace.')
  if(!E.magicId(id)&&g.light<E.buildings[id][1])return toast(E.name(id)+' costs '+E.buildings[id][1]+' ✦. '+E.buildings[id][4])
  pick=null;highlight=false;shop=shop===id?null:id;save();render()
 }
