@@ -22,18 +22,17 @@ function chime(full=false){
  }catch{}
 }
 const paths={
- spinLeft:'M3 4v6h6 M3 10a9 9 0 1 1 2 8',
- spinRight:'M21 4v6h-6 M21 10a9 9 0 1 0-2 8',
- recenter:'M12 2 3 7v10l9 5 9-5V7z M3 7l9 5 9-5 M12 12v10',
+ recenter:'M3 9V5q0-2 2-2h4m6 0h4q2 0 2 2v4m0 6v4q0 2-2 2h-4m-6 0H5q-2 0-2-2v-4 M12 7l4.5 2.5v5L12 17l-4.5-2.5v-5Z',
  back:'M4 8h16M4 16h16',undo:'M9 5 3 10l6 5M4 10h11q6 0 5 9',
  close:'M5 5l14 14M5 19 19 5',chart:'M4 20V9m8 11V4m8 16v-8',
- plus:'M5 12h14M12 5v14',minus:'M5 12h14',
+ zoom:'M16 16l5 5 M10.5 3a7.5 7.5 0 1 0 .01 0 M7 10.5h7',
  play:'M6 4v16l13-8z',help:'M12 2a10 10 0 1 0 .01 0M9 9a3 3 0 1 1 4 2.8q-1 .4-1 2.2m0 3v.2',
  compass:'M12 2a10 10 0 1 0 .01 0M16.5 7.5l-3 6-6 3 3-6z',house:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
  score:'M7 3h10v5q0 7-5 7T7 8zM7 5H3q0 7 5 7M17 5h4q0 7-5 7M12 15v5m-5 1h10',
  sound:'M3 9h4l5-5v16l-5-5H3z M16 8q4 4 0 8M19 5q7 7 0 14',silent:'M3 9h4l5-5v16l-5-5H3z M16 9l6 6m0-6-6 6',
  redo:'M4 4v6h6M4 10a8 8 0 1 1 2 8'
 }
+paths.zoomIn=paths.zoom+' M10.5 7v7'
 const ico=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[k]+'"/></svg>'
 const sprite=id=>'<i class="sprite" style="background-position:'+id%4*100/3+'% '+Math.floor(id/4)*50+'%"></i>'
 const btn=(action,body,cl='',k='',off=false)=>'<button class="'+cl+'" data-action="'+action+'" data-key="'+k+'" '+(off?'disabled':'')+'>'+body+'</button>'
@@ -207,7 +206,7 @@ function help(){
  (variant?explanation():'')+
  '<p><b>Your score counts once.</b> Aim for a personal best in '+g.limit+' turns. Tap Score for the math. Starlight (✦) pays for building. You collect income between turns. Unspent ✦ earns no points.</p>'+
  '<p><b>Sail once per turn.</b> Choose a world, then tap a glowing + to place its tile. It must share at least two edges with your island. Visible worlds are free. A purple ? costs 4 ✦ and has a 50% chance of a spirit.</p>'+
- (variant==='relics'?'<p><b>Beat your best.</b> After each turn, compare your score with the same turn in your best game. Tap Best for details. Short and long games have separate records.</p>':'<p>Lyra takes the pink ! at the end of every even turn unless you get there first.</p>')+
+ (variant==='relics'?'<p><b>Explore your island.</b> Drag to rotate or use the left and right arrow keys. Tap the magnifier to zoom in, then drag to pan. The frame button resets the view.</p><p><b>Beat your best.</b> After each turn, compare your score with the same turn in your best game. Tap Best for details. Short and long games have separate records.</p>':'<p>Lyra takes the pink ! at the end of every even turn unless you get there first.</p>')+
  '<p><b>Build as often as you can afford.</b> The big number is your total score change. The smaller line shows how bonuses or losses affect the base points. Tap a building to inspect or upgrade it.</p>'+
  '<p><b>Spirits take up a plot.</b> They boost matching neighbors, including ones you add later. Tap a spirit to see light flow toward each neighbor it helps. Bonuses stack. Find your spirits just above the buildings. Tap one to place it for free, or save it for a later turn.</p>'+
  [1,2,7,5].map(id=>'<div class="finder">'+sprite(id)+'<div><b>'+E.name(id)+'</b><small>'+E.buildings[id][4]+'</small></div></div>').join(''))
@@ -280,19 +279,20 @@ function spirits(){
    'spirit'+(active?' chosen':'')+(id===fresh?' found':''),id,!!g.pending)
  }).join('')+land+'</div>'
 }
+const cancelPlacement=()=>btn('cancelPlacement','Cancel','switch')
 function landingTip(){
  const {paid,spirit,kind}=g.pending
  const title=spirit?'You found '+E.name(spirit)+'!':(paid?'You found a ':'')+T.finds[kind][0]
  const detail=spirit?E.describe(spirit):T.finds[kind][2].replace('immediately','on landing')
- return '<div class="arrival"><b>'+title+'</b> · '+detail+'<small>Tap a glowing + to place your tile along two or more edges.</small></div>'+
-  (paid?'':btn('back','Change world','switch'))
+ return '<div class="arrival"><b>'+title+'</b> · '+detail+'<small>Tap a glowing + to place your tile.</small></div>'+
+  (paid?'':cancelPlacement())
 }
 function tip(){
  if(reclaiming){
   const cost=E.landPrice(g),short=cost-g.light
   return '<div><b>Meadow '+((g.reclaimed||0)+1)+' of 3 · '+cost+' ✦</b><small>'+
     (short>0?'Preview only. Save '+short+' more ✦.':'Tap a gold + to buy.')+
-    ' Empty land only. Your voyage is unaffected.</small></div>'+btn('back','Cancel','switch')
+    ' Empty land only. Your voyage is unaffected.</small></div>'+cancelPlacement()
  }
  if(g.choice)return '<div><b>A star has fallen.</b> Choose a gift to continue.</div>'+btn('book','Choose gift','switch')
  if(g.pending)return landingTip()
@@ -355,6 +355,14 @@ function draw(){
   World.handleDrag($('sheet'),orbitDraw)
  }
 }
+function mapControls(placing){
+ const zoomButton=circle('zoom',zoom===1?'Zoom in':'Zoom out',zoom===1?'zoomIn':'zoom',zoom!==1)
+ const island=variant==='relics'
+ const camera=island?'<div class="orbitPad">'+circle('recenter','Reset view and fit island')+zoomButton+'</div>':''
+ const tools=placing||g.choice?'':circle('chart',highlight?'Hide tile values':'Show tile values','chart',highlight)+
+  (undo.length&&!g.done?'<button class="round undoMove" data-action="undo" title="Undo last move" aria-label="Undo last move">'+ico('undo')+'<span>Undo</span></button>':'')
+ return camera+'<div class="zoom">'+(island?'':zoomButton)+tools+'</div>'
+}
 function render(){
  const placing=!!g.pending||reclaiming
  const v=E.value(g)
@@ -368,8 +376,7 @@ function render(){
  '<div class="rival">'+benchmark()+journeyStatus()+wonderChip()+
  '</div>'+
  '<div class="space"><div id="view"><div id="sheet"><canvas id="field"></canvas><div id="hits"></div></div></div>'+
- (variant==='relics'?'<div class="orbitPad">'+circle('spinLeft','Rotate left')+circle('recenter','Reset 3D view')+circle('spinRight','Rotate right')+'</div>':'')+
- '<div class="zoom">'+circle('zoom',zoom===1?'Zoom in':'Fit map',zoom===1?'plus':'minus')+circle('chart',highlight?'Hide tile values':'Show tile values','chart',highlight,placing)+circle('undo',reclaiming?'Cancel land preview':g.pending?'Back to voyages':'Undo action','undo',false,reclaiming?false:g.pending?g.pending.paid:!undo.length)+'</div></div>'+
+ mapControls(placing)+'</div>'+
  '<div class="tipWrap">'+guideBar()+'<div class="tip" aria-live="polite">'+tip()+'</div></div>'+
  '<div class="dock">'+spirits()+'<footer>'+[1,2,7,5].map(id=>{
   let [name,cost,points]=E.buildings[id]; const need=id===5?T.need(g):0
@@ -441,6 +448,18 @@ function newSeed(){
  if(variant==='relics'&&seed%3===g.seed%3)seed=seed%999999+1
  return seed
 }
+document.addEventListener('keydown',ev=>{
+ if(ev.defaultPrevented||dialog.open||atHome()||ev.ctrlKey||ev.altKey||ev.metaKey)return
+ if(ev.key==='Escape'){
+  if(!ev.repeat)app.querySelector('[data-action="cancelPlacement"]')?.click()
+  return
+ }
+ if(variant==='relics'&&zoom===1&&(ev.key==='ArrowLeft'||ev.key==='ArrowRight')){
+  ev.preventDefault()
+  World.view.yaw+=(ev.key==='ArrowLeft'?-1:1)*Math.PI/6
+  orbitDraw()
+ }
+})
 let destination
 document.addEventListener('click',ev=>{
  const button=ev.target.closest('button[data-action]')
@@ -462,14 +481,13 @@ document.addEventListener('click',ev=>{
  if(a==='help')return help()
  if(a==='menu')return menu()
  if(a==='new')return data.game&&!g.done?confirmNew(k):startGame(k)
- if(a==='spinLeft'||a==='spinRight'||a==='recenter'){
+ if(a==='recenter'||a==='zoom'){
   if(a==='recenter')World.reset()
-  else World.view.yaw+=(a==='spinLeft'?-1:1)*Math.PI/6
-  return draw()
- }
- if(a==='zoom'){
-  zoom=zoom===1?1.8:1;render()
-  const v=$('view');return v.scrollTo((v.scrollWidth-v.clientWidth)/2,(v.scrollHeight-v.clientHeight)/2)
+  zoom=a==='zoom'&&zoom===1?1.8:1
+  render()
+  const v=$('view')
+  v.scrollTo((v.scrollWidth-v.clientWidth)/2,(v.scrollHeight-v.clientHeight)/2)
+  return app.querySelector('[data-action="'+a+'"]').focus({preventScroll:true})
  }
  if(a==='book')return relicBook()
  if(g.choice){
@@ -480,12 +498,12 @@ document.addEventListener('click',ev=>{
  }
  if(g.pending){
   if(a==='land')return record('sail',k)
-  if((a==='back'||a==='undo')&&E.cancel(g)){save();render()}
+  if(a==='cancelPlacement'&&E.cancel(g)){save();render()}
   return
  }
  if(reclaiming){
   if(a==='reclaim')return record('reclaim',k)
-  if(a==='back'||a==='undo'){reclaiming=false;render()}
+  if(a==='cancelPlacement'){reclaiming=false;render()}
   return
  }
  if(a==='expand'&&!g.done&&variant==='relics'&&E.landPrice(g)){
