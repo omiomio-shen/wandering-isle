@@ -84,6 +84,9 @@ const Duet=(()=>{
   return group
  }
  const upPoints=id=>({1:70,2:60,7:60,5:110})[id]
+ // A producing tile gets one extra Starlight, regardless of the number
+ // of income sources or whether a neighboring spirit arrived first.
+ const upgradeBonus=(id,rows)=>[upPoints(id),rows.some(row=>row.s>0)?1:0]
  const cost=g=>7+2*Object.values(g.land).filter(t=>t.up).length
  function ledger(g,k){
   const t=g.land[k],id=t?.id
@@ -95,7 +98,6 @@ const Duet=(()=>{
    if(w.center===k)add(W.catalog[key].title,W.catalog[key].points)
   }
   if(!id)return rows
-  if(t.up)add('Level II',upPoints(id))
   const adj=near(g,k),of=i=>adj.filter(j=>g.land[j].id===i)
   const water=[k,...adj].some(j=>g.land[j].kind===4)
   const trees=of(2),homes=of(1),palaces=of(5),size=id===2?forest(g,k).size:0
@@ -125,6 +127,7 @@ const Duet=(()=>{
    }[key]
    if(bonus)add(relics[key][0],bonus)
   }
+  if(t.up)add('Upgrade',...upgradeBonus(id,rows))
   return rows
  }
  function tile(g,k){return ledger(g,k).reduce(([p,s],r)=>[p+r.p,s+r.s],[0,0])}
@@ -188,6 +191,6 @@ const Duet=(()=>{
   return true
  }
  const depart=(g,k)=>!g.choice&&base.depart(g,k)
- return {...base,wonders,landPrice,reclaim,variant,titles,buildings,start,resume,rememberBest,pace,forest,ledger,tile,value,links,build,upgrade,cost,upPoints,preview,relics,stages,next,choose,gain,finish,depart}
+ return {...base,wonders,landPrice,reclaim,variant,titles,buildings,start,resume,rememberBest,pace,forest,ledger,tile,value,links,build,upgrade,cost,upPoints,upgradeBonus,preview,relics,stages,next,choose,gain,finish,depart}
 })()
 if(typeof module!=='undefined')module.exports=Duet

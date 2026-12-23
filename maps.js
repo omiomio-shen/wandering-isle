@@ -25,7 +25,6 @@ const Maps=(()=>{
     let xx=x+s*(.30+r()*.09)*side,yy=y+s*(.08+r()*.1)
     disk(c,xx,yy,s*(.009+r()*.018),['#9affec9f','#f3d3ee6e','#4b41849d'][j%3])
    }
-   if(t.up)label(c,x+s*.28,y+s*.09,'II',10,'#ffdf8b','#322641')
   }
  }
  function label(c,x,y,str,px,fg='#fff6d8',bg='#171534ed'){
@@ -335,7 +334,6 @@ const Maps=(()=>{
      bloom:t.id===2&&g.turn-t.born>=3,grove:t.id===2&&rules.forest(g,k).size>=3,
      crown:crown?.[0]
     }})
-    if(t.up&&!chart)badges.push(()=>label(c,x,y+.18*unit,'II',Math.max(10,unit*.116),'#ffea99','#362155'))
    }else{
     if(lit)glow(c,x,y-unit*.1,unit*.78,'#ffe490b0')
     tile(c,x,y,unit,t,k,k===selected||k===g.latest||lit,preview)

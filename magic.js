@@ -192,7 +192,7 @@ function journeyStatus(){
 function explanation(){
  const plans='<p><b>Wake a grove.</b> Connect three trees to give every tree in that forest 45 extra points. Trees bloom for another 40 points each after three turns. A cottage earns 35 points per tree it touches.</p>'+
  '<p><b>Protect the crown.</b> A palace earns 110 extra points while it touches no other palace. Building a neighbor can cost you that bonus. Previews include all gains and losses.</p>'+
- '<p><b>Spend wisely.</b> Mills on or next to lagoons produce 3 ✦ per turn. Your first upgrade costs 7 ✦. Each upgrade raises the price of the next by 2 ✦ across your island.</p>'
+ '<p><b>Spend wisely.</b> Mills on or next to lagoons start at 3 ✦ per turn. Upgraded structures that produce Starlight earn an extra 1 ✦ per turn, even if a spirit starts their production later. Your first upgrade costs 7 ✦. Each upgrade raises the price of the next by 2 ✦ across your island.</p>'
  return (variant==='relics'?'<p><b>Wonders.</b> Tap Wonders to see this game’s two patterns. Complete either to transform a tile and earn its points once. Gifts and terrain bonuses still apply.</p><p><b>Falling stars.</b> Pick one of two permanent gifts on turns '+E.stages(g).join(', ')+'. Tap the gold star to review your gifts.</p><p><b>Land reclamation.</b> Tap Add land to preview a new meadow. It must share two or more edges. The three extra plots cost 25, 40 and 60 ✦ per game. You keep your voyage and receive no discovery.</p>':'')+plans
 }
 function help(){
@@ -331,15 +331,15 @@ function tip(){
    const detail=circleGain?award(direct+circleGain,income)+' · Includes '+circleGain+' Moon circle pts':links.length?award(direct,income):E.describe(id)
    info='<b>'+E.name(id)+'</b> · '+(links.length?'Powering '+reach:'No '+target+'s nearby')+'<small>'+detail+'</small>'
   }else{
-   const [,cost,p,s]=E.buildings[id],outgoing=E.links(g,pick).filter(r=>r.source===pick)
-   info='<b>'+E.name(id)+'</b> · '+award(...E.tile(g,pick))+'<small>'+E.ledger(g,pick).map(r=>(r.source||r.title!==E.name(id)?r.title:'Base')+' '+award(r.p,r.s)).join(' · ')+
+   const [,cost,p,s]=E.buildings[id],rows=E.ledger(g,pick),outgoing=E.links(g,pick).filter(r=>r.source===pick)
+   info='<b>'+E.name(id)+'</b> · '+award(...E.tile(g,pick))+'<small>'+rows.map(r=>(r.source||r.title!==E.name(id)?r.title:'Base')+' '+award(r.p,r.s)).join(' · ')+
     (outgoing.length?' · Gives neighbors '+award(outgoing.reduce((n,r)=>n+r.p,0),outgoing.reduce((n,r)=>n+r.s,0)):'')+'</small>'
    if(variant&&id===2){
     const wait=t.born+3-g.turn
     info+='<small>'+E.forest(g,pick).size+' connected'+(wait>0?(wait+g.turn<=g.limit?' · +40 on turn '+(t.born+3):' · Too late to bloom'):' · Flowering')+'</small>'
    }
    const price=variant?E.cost(g):cost
-   if(id&&!t.up&&!g.done)upgrade=btn('upgrade','Upgrade '+price+' ✦<small>'+(variant?award(E.upPoints(id),0):award(p,s))+'</small>','upgrade',pick,g.light<price)
+   if(id&&!t.up&&!g.done)upgrade=btn('upgrade','Upgrade '+price+' ✦<small>'+(variant?award(...E.upgradeBonus(id,rows)):award(p,s))+'</small>','upgrade',pick,g.light<price)
   }
   return '<div>'+info+'</div>'+upgrade+circle('cancel','Clear','close')
  }
@@ -417,7 +417,7 @@ function record(action,k,id){
  shop=rare||null;pick=voyage?null:k;highlight=false
  const z=E.value(g),gain=z.points-v.points,inc=z.income-v.income
  const delta=voyage?g.light-before.light:0
- const txt=action==='reclaim'?'Meadow added · −'+(before.light-g.light)+' ✦':[voyage?(rare?'Tile placed · '+E.name(rare)+' ready':T.finds[g.sail.kind][0]):action==='upgrade'?'Level II':E.name(id),gain||inc?award(gain,inc):'',delta?'+'+delta+' ✦':''].filter(Boolean).join(' · ')
+ const txt=action==='reclaim'?'Meadow added · −'+(before.light-g.light)+' ✦':[voyage?(rare?'Tile placed · '+E.name(rare)+' ready':T.finds[g.sail.kind][0]):action==='upgrade'?'Upgraded':E.name(id),gain||inc?award(gain,inc):'',delta?'+'+delta+' ✦':''].filter(Boolean).join(' · ')
  const won=Object.keys(g.wonders||{}).filter(key=>!before.wonders[key])
  if(won.includes(guide))guide=null
  if(won.length)pick=g.wonders[won[0]].center
