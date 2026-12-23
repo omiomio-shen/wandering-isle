@@ -201,8 +201,8 @@ function journeyStatus(){
 }
 function explanation(){
  const plans='<p><b>Wake a grove.</b> Connect three trees to give every tree in that forest 45 extra points. Trees bloom for another 40 points each after three turns. A cottage earns 35 points per tree it touches.</p>'+
- '<p><b>Protect the crown.</b> Each palace produces '+E.buildings[5][3]+' ✦ per turn. Keep it apart from other palaces for 110 extra points.</p>'+
- '<p><b>Spend wisely.</b> Mills on or next to lagoons start at 3 ✦ per turn. Upgraded structures that produce Starlight earn an extra 1 ✦ per turn, even if a spirit starts their production later. Each structure upgrade costs '+E.cost(g)+' ✦.</p>'
+ '<p><b>Protect the crown.</b> Each palace produces '+E.buildings[5][3]+' ✦ per turn. Keep it apart from other palaces for 110 extra points. Upgrade for '+E.cost(5)+' ✦ to gain '+E.upPoints(5)+' points and 3 more ✦ per turn.</p>'+
+ '<p><b>Spend wisely.</b> Sun mills earn '+E.buildings[7][3]+' ✦ per turn, or 4 on or beside a lagoon. Mills, cottages and trees cost '+E.cost(7)+' ✦ to upgrade. They earn 1 extra ✦ per turn whenever they produce Starlight, including from spirits.</p>'
  return (variant==='relics'?'<p><b>Wonders.</b> Tap Wonders to track all three patterns. Complete each one to transform a tile and earn its points once. Gifts and terrain bonuses still apply.</p><p><b>Falling stars.</b> Pick one of two permanent gifts on turns '+E.stages(g).join(', ')+'. Tap the gold star to review your gifts.</p><p><b>Land reclamation.</b> Tap Add land to preview a new meadow. It must share two or more edges. The first meadow costs 20 ✦. Each purchase raises the next price by 5 ✦. There’s no limit on how many you can buy. You keep your voyage and receive no discovery.</p>':'')+plans
 }
 function help(){
@@ -348,7 +348,7 @@ function tip(){
     const wait=t.born+3-g.turn
     info+='<small>'+E.forest(g,pick).size+' connected'+(wait>0?(wait+g.turn<=g.limit?' · +40 on turn '+(t.born+3):' · Too late to bloom'):' · Flowering')+'</small>'
    }
-   const price=variant?E.cost(g):cost
+   const price=variant?E.cost(id):cost
    if(id&&!t.up&&!g.done)upgrade=btn('upgrade','Upgrade '+price+' ✦<small>'+(variant?award(...E.upgradeBonus(id,rows)):award(p,s))+'</small>','upgrade',pick,g.light<price)
   }
   return '<div>'+info+'</div>'+upgrade+circle('cancel','Clear','close')

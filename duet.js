@@ -11,8 +11,8 @@ const Duet=(()=>{
   0:['Observatory',0,0,6,'Generates 6 Starlight each turn.'],
   1:['Cottage',8,35,0,'+35 per adjacent tree. +25 on a lagoon.'],
   2:['Coral tree',7,25,0,'Connect 3 or more trees for +45 each. After 3 turns each tree blooms for +40.'],
-  7:['Sun mill',12,45,1,'On or beside a lagoon, earn another 2 ✦ per turn.'],
-  5:['Palace',26,155,10,'+110 if no palace touches it. +50 on a hill. Each needs two cottages.']
+  7:['Sun mill',12,45,2,'On or beside a lagoon, earn another 2 ✦ per turn.'],
+  5:['Palace',26,155,7,'+110 if no palace touches it. +50 on a hill. Each needs two cottages.']
  }
  const relics={
   orchard:['Heartwood',2,'Grow a forest of 5+ trees. Each of its trees next to a cottage gains 85 points.'],
@@ -83,11 +83,10 @@ const Duet=(()=>{
   for(const j of group)for(const h of near(g,j))if(g.land[h].id===2)group.add(h)
   return group
  }
- const upPoints=id=>({1:70,2:60,7:60,5:110})[id]
- // A producing tile gets one extra Starlight, regardless of the number
- // of income sources or whether a neighboring spirit arrived first.
- const upgradeBonus=(id,rows)=>[upPoints(id),rows.some(row=>row.s>0)?1:0]
- const cost=()=>7
+ const upPoints=id=>({1:70,2:60,7:60,5:150})[id]
+ // Count the production bonus once, even if several spirits power the tile.
+ const upgradeBonus=(id,rows)=>[upPoints(id),id===5?3:rows.some(row=>row.s>0)?1:0]
+ const cost=id=>id===5?15:7
  function ledger(g,k){
   const t=g.land[k],id=t?.id
   if(id==null||base.magicId(id))return []
@@ -154,8 +153,8 @@ const Duet=(()=>{
  }
  function upgrade(g,k){
   const t=g.land[k]
-  if(g.choice||g.pending||g.done||!t?.id||!buildings[t.id]||t.up||g.light<cost(g))return false
-  g.light-=cost(g);t.up=true;return true
+  if(g.choice||g.pending||g.done||!t?.id||!buildings[t.id]||t.up||g.light<cost(t.id))return false
+  g.light-=cost(t.id);t.up=true;return true
  }
  function preview(g,k,id){
   if(!g.land[k])return null
