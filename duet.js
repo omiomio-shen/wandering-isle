@@ -29,6 +29,14 @@ const Duet=(()=>{
  // Count a pending gift as offered so resuming never repeats a pair or drops a choice.
  function resume(g){
   if(g.variant!=='relics')return
+  // Older saves credited a spirit at reveal time, while placement was locked.
+  if(g.pending?.paid&&!g.revealed?.[g.pending.k]){
+   const {k,kind,spirit}=g.pending
+   g.revealed??={}
+   g.revealed[k]=spirit?{kind,spirit}:{kind}
+   const index=g.satchel.lastIndexOf(spirit)
+   if(spirit&&index!==-1)g.satchel.splice(index,1)
+  }
   // Preserve the scores of already finished games from before Wonders.
   if(!g.done&&!g.wonders){g.wonders={};W.check(g)}
   if(!g.starTurns){

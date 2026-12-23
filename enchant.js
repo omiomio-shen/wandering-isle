@@ -95,23 +95,30 @@ const Enchant=(()=>{
   })
   return {p:impact.reduce((n,t)=>n+t.p,0),s:impact.reduce((n,t)=>n+t.s,0),links:links(copy,k)}
  }
- // A voyage reveals its cargo before land is placed. The pending state
- // survives a reload and lets players move a tile without rerolling the cargo.
+ // In Wandering Isle, the fare buys a reveal. The tile and its reward
+ // belong together until the player picks a landing site.
  function sites(g){
   return T.frontier(g.land).filter(k=>T.neighbors(k).filter(j=>g.land[j]).length>=2)
  }
  function depart(g,k){
   if(g.done||g.pending||g.traveled||!T.options(g).includes(k)||!sites(g).length)return false
-  const paid=g.hidden.includes(k)
-  if(paid&&g.light<fare)return false
-  const result=paid?outcome(g,k):{kind:g.sky[k]}
-  if(paid){g.light-=fare;g.fares++}
-  if(result.spirit){g.satchel.push(result.spirit);g.rare++}
+  const known=g.revealed?.[k]
+  const paid=!!known||g.hidden.includes(k)
+  if(paid&&!known&&g.light<fare)return false
+  const result=known||(paid?outcome(g,k):{kind:g.sky[k]})
+  if(paid&&!known){
+   g.light-=fare;g.fares++
+   if(result.spirit)g.rare++
+   if(g.variant==='relics'){
+    g.revealed??={}
+    g.revealed[k]=result
+   }else if(result.spirit)g.satchel.push(result.spirit)
+  }
   g.pending={k,...result,paid}
   return true
  }
  function cancel(g){
-  if(!g.pending||g.pending.paid)return false
+  if(!g.pending||(g.pending.paid&&!g.revealed?.[g.pending.k]))return false
   delete g.pending
   return true
  }
@@ -119,6 +126,10 @@ const Enchant=(()=>{
   if(!g.pending||!sites(g).includes(spot))return false
   const {k,...reward}=g.pending
   if(!T.claim(g,k,null,{spot,kind:reward.kind}))return false
+  if(g.revealed?.[k]){
+   if(reward.spirit)g.satchel.push(reward.spirit)
+   delete g.revealed[k]
+  }
   g.sail=reward
   delete g.pending
   return true

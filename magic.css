@@ -71,14 +71,7 @@ dialog .choice{width:100%;text-align:left;justify-content:flex-start}
 #modal>.modalBody{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;margin:-4px;padding:4px}
 #modal>.modalBody>:last-child{margin-bottom:0}
 
-/* Keep the chart in place as undo becomes available. */
-.zoom .undoMove span{display:none}
 .landing .tip .switch{min-height:42px;padding-inline:12px}
-@media(max-width:760px) and (orientation:portrait){
- .zoom .undoMove{order:-1;width:auto;border-radius:20px;padding:0 10px;gap:5px;font-size:13px}
- .zoom .undoMove svg{width:17px}
- .zoom .undoMove span{display:inline}
-}
 @media(max-width:760px) and (max-height:520px) and (orientation:landscape){
  [data-variant=relics] .space{margin-left:33px}
  [data-variant=relics] .orbitPad{left:-33px;flex-direction:column}

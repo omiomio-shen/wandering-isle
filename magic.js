@@ -3,7 +3,7 @@ const storage=variant?'within-play-'+variant+'-1':'within-enchanted-1',num=x=>x.
 let data={best:{},sound:false},persistent=true
 try{data=JSON.parse(localStorage.getItem(storage))||data}catch{persistent=false}
 let reclaiming=false
-let g=data.game||E.start(),shop=data.game?data.shop:variant?2:10,pick=null,zoom=1,highlight=false,undo=[],msgTimer,audio
+let g=data.game||E.start(),shop=data.game?data.shop:variant?2:10,pick=null,zoom=1,highlight=false,lastCircle=null,msgTimer,audio
 if(variant==='relics'){E.resume(g);E.rememberBest(g,data)}
 function save(){
  if(!atHome()){data.game=g;data.shop=shop}
@@ -23,7 +23,7 @@ function chime(full=false){
 }
 const paths={
  recenter:'M3 9V5q0-2 2-2h4m6 0h4q2 0 2 2v4m0 6v4q0 2-2 2h-4m-6 0H5q-2 0-2-2v-4 M12 7l4.5 2.5v5L12 17l-4.5-2.5v-5Z',
- back:'M4 8h16M4 16h16',undo:'M9 5 3 10l6 5M4 10h11q6 0 5 9',
+ back:'M4 8h16M4 16h16',
  close:'M5 5l14 14M5 19 19 5',chart:'M4 20V9m8 11V4m8 16v-8',
  zoom:'M16 16l5 5 M10.5 3a7.5 7.5 0 1 0 .01 0 M7 10.5h7',
  play:'M6 4v16l13-8z',help:'M12 2a10 10 0 1 0 .01 0M9 9a3 3 0 1 1 4 2.8q-1 .4-1 2.2m0 3v.2',
@@ -102,7 +102,7 @@ function startGame(k){
  const limit=k==='same'?g.limit:k==='length'?(g.limit===9?30:9):+k
  guide=null;reclaiming=false
  g=E.start(seed,limit)
- pick=null;shop=variant?2:10;highlight=false;zoom=1;undo=[]
+ pick=null;shop=variant?2:10;highlight=false;zoom=1;lastCircle=null
  $('message').classList.remove('visible')
  enterGame();save();chime(true)
 }
@@ -193,7 +193,7 @@ function explanation(){
  const plans='<p><b>Wake a grove.</b> Connect three trees to give every tree in that forest 45 extra points. Trees bloom for another 40 points each after three turns. A cottage earns 35 points per tree it touches.</p>'+
  '<p><b>Protect the crown.</b> A palace earns 110 extra points while it touches no other palace. Building a neighbor can cost you that bonus. Previews include all gains and losses.</p>'+
  '<p><b>Spend wisely.</b> Mills on or next to lagoons produce 3 ✦ per turn. Your first upgrade costs 7 ✦. Each upgrade raises the price of the next by 2 ✦ across your island.</p>'
- return (variant==='relics'?'<p><b>Wonders.</b> Tap Wonders to see the two patterns on this map. Complete either to transform a tile and earn its points once. Gifts and terrain bonuses still apply.</p><p><b>Falling stars.</b> Pick one of two permanent gifts on turns '+E.stages(g).join(', ')+'. Tap the gold star to review your gifts.</p><p><b>Land reclamation.</b> Tap Add land to preview a new meadow. It must share two or more edges. The three extra plots cost 25, 40 and 60 ✦ per game. You keep your voyage and receive no discovery. Undo works until you end the turn or pay for a mystery voyage.</p>':'')+plans
+ return (variant==='relics'?'<p><b>Wonders.</b> Tap Wonders to see the two patterns on this map. Complete either to transform a tile and earn its points once. Gifts and terrain bonuses still apply.</p><p><b>Falling stars.</b> Pick one of two permanent gifts on turns '+E.stages(g).join(', ')+'. Tap the gold star to review your gifts.</p><p><b>Land reclamation.</b> Tap Add land to preview a new meadow. It must share two or more edges. The three extra plots cost 25, 40 and 60 ✦ per game. You keep your voyage and receive no discovery.</p>':'')+plans
 }
 function help(){
  if(atHome())return popup('How to play',
@@ -205,7 +205,7 @@ function help(){
  popup('Grow your island',
  (variant?explanation():'')+
  '<p><b>Your score counts once.</b> Aim for a personal best in '+g.limit+' turns. Tap Score for the math. Starlight (✦) pays for building. You collect income between turns. Unspent ✦ earns no points.</p>'+
- '<p><b>Sail once per turn.</b> Choose a world, then tap a glowing + to place its tile. It must share at least two edges with your island. Visible worlds are free. A purple ? costs 4 ✦ and has a 50% chance of a spirit.</p>'+
+ '<p><b>Sail once per turn.</b> Choose a world, then tap a glowing + to place its tile. It must share at least two edges with your island. Visible worlds are free. A purple ? costs 4 ✦ to reveal. Cancel before placing to choose another island. The reveal stays free to revisit. Placed tiles and builds are final.</p>'+
  (variant==='relics'?'<p><b>Explore your island.</b> Drag to rotate or use the left and right arrow keys. Tap the magnifier to zoom in, then drag to pan. The frame button resets the view.</p><p><b>Beat your best.</b> After each turn, compare your score with the same turn in your best game. Tap Best for details. Short and long games have separate records.</p>':'<p>Lyra takes the pink ! at the end of every even turn unless you get there first.</p>')+
  '<p><b>Build as often as you can afford.</b> The big number is your total score change. The smaller line shows how bonuses or losses affect the base points. Tap a building to inspect or upgrade it.</p>'+
  '<p><b>Spirits take up a plot.</b> They boost matching neighbors, including ones you add later. Tap a spirit to see light flow toward each neighbor it helps. Bonuses stack. Find your spirits just above the buildings. Tap one to place it for free, or save it for a later turn.</p>'+
@@ -267,6 +267,10 @@ function landButton(){
 }
 function spirits(){
  if(reclaiming)return ''
+ if(g.pending?.spirit&&g.variant==='relics'){
+  const id=g.pending.spirit
+  return '<div class="spirits">'+btn('shop',sprite(id)+'<span>'+E.name(id)+'<small>Place tile to collect</small></span>','spirit chosen found',id,true)+'</div>'
+ }
  const land=landButton()
  if((!g.satchel.length&&!land)||g.done)return ''
  const fresh=g.pending?.spirit||g.sail?.spirit
@@ -285,7 +289,7 @@ function landingTip(){
  const title=spirit?'You found '+E.name(spirit)+'!':(paid?'You found a ':'')+T.finds[kind][0]
  const detail=spirit?E.describe(spirit):T.finds[kind][2].replace('immediately','on landing')
  return '<div class="arrival"><b>'+title+'</b> · '+detail+'<small>Tap a glowing + to place your tile.</small></div>'+
-  (paid?'':cancelPlacement())
+  (paid&&g.variant!=='relics'?'':cancelPlacement())
 }
 function tip(){
  if(reclaiming){
@@ -319,7 +323,7 @@ function tip(){
    const direct=links.reduce((total,b)=>total+b.p,0),income=links.reduce((total,b)=>total+b.s,0)
    const target=E.spirits[id][4]
    const reach=links.length+' '+target+(links.length===1?'':'s')
-   const circleGain=variant==='relics'?IsleFX.circleBonus(E,undo.at(-1),g,pick):0
+   const circleGain=lastCircle?.key===pick?lastCircle.points:0
    const detail=circleGain?award(direct+circleGain,income)+' · Includes '+circleGain+' Moon circle pts':links.length?award(direct,income):E.describe(id)
    info='<b>'+E.name(id)+'</b> · '+(links.length?'Powering '+reach:'No '+target+'s nearby')+'<small>'+detail+'</small>'
   }else{
@@ -359,8 +363,7 @@ function mapControls(placing){
  const zoomButton=circle('zoom',zoom===1?'Zoom in':'Zoom out',zoom===1?'zoomIn':'zoom',zoom!==1)
  const island=variant==='relics'
  const camera=island?'<div class="orbitPad">'+circle('recenter','Reset view and fit island')+zoomButton+'</div>':''
- const tools=placing||g.choice?'':circle('chart',highlight?'Hide tile values':'Show tile values','chart',highlight)+
-  (undo.length&&!g.done?'<button class="round undoMove" data-action="undo" title="Undo last move" aria-label="Undo last move">'+ico('undo')+'<span>Undo</span></button>':'')
+ const tools=placing||g.choice?'':circle('chart',highlight?'Hide tile values':'Show tile values','chart',highlight)
  return camera+'<div class="zoom">'+(island?'':zoomButton)+tools+'</div>'
 }
 function render(){
@@ -391,7 +394,6 @@ function select(id){
 }
 function depart(k){
  if(!E.depart(g,k))return
- if(g.pending.paid)undo=[]
  pick=shop=null;highlight=false;zoom=1
  $('message').classList.remove('visible')
  save();render();chime(!!g.pending.spirit)
@@ -407,7 +409,7 @@ function record(action,k,id){
   if(E.magicId(g.land[k].id)||!(variant?E:T).upgrade(g,k))return
  }else if(!E.build(g,k,id))return
  const voyage=action==='sail',rare=voyage&&g.sail.spirit
- undo.push(before)
+ lastCircle=variant==='relics'&&E.magicId(id)?{key:k,points:IsleFX.circleBonus(E,before,g,k)}:null
  shop=rare||null;pick=voyage?null:k;highlight=false
  const z=E.value(g),gain=z.points-v.points,inc=z.income-v.income
  const delta=voyage?g.light-before.light:0
@@ -525,23 +527,20 @@ document.addEventListener('click',ev=>{
  if(g.done)return results()
  if(a==='shop'){dialog.close();return select(+k)}
  if(a==='upgrade')return record('upgrade',k)
- if(a==='undo'&&undo.length){
-  $('message').classList.remove('visible');g=undo.pop();pick=shop=null;highlight=false;save();return render()
- }
  if(a==='go'){
-  if(!g.hidden.includes(k))return depart(k)
+  if(g.revealed?.[k]||!g.hidden.includes(k))return depart(k)
   destination=k
-  return popup('Beyond the mist','<p>Spend <b>4 Starlight</b> to sail here. Reveal your reward, then choose where to place the tile. The fare is final and locks in earlier moves this turn.</p>'+
+  return popup('Beyond the mist','<p>Spend <b>4 Starlight</b> to reveal this island. Place its tile to collect the reward. If you cancel, the fare stays spent and you can revisit for free.</p>'+
   row('A familiar discovery','50%')+row('A rare spirit','50%')+
   '<p class="note">Only mist worlds offer these spirits.</p>'+
   [8,3,11].map(id=>'<div class="finder">'+sprite(id)+'<div><b>'+E.name(id)+'</b><small>'+E.describe(id)+'</small></div></div>').join('')+
-  btn('confirm',g.light<4?'Need '+(4-g.light)+' more ✦':'Sail for 4 ✦','primary','',g.light<4))
+  btn('confirm',g.light<4?'Need '+(4-g.light)+' more ✦':'Reveal for 4 ✦','primary','',g.light<4))
  }
  if(a==='confirm'){dialog.close();return depart(destination)}
  if(a==='end'&&!g.traveled)return popup('Sail before leaving?','<p>You still have a free voyage this turn. Sailing adds land and a reward.</p>'+btn('return','Choose a world','primary')+btn('skip','Skip voyage and end turn','sub'))
  if(a==='return'){dialog.close();shop=pick=null;save();return render()}
  if(a==='end'||a==='skip'){
-  dialog.close();pick=shop=null;highlight=false;undo=[]
+  dialog.close();pick=shop=null;highlight=false;lastCircle=null
   const before=E.value(g).points
   E.finish(g);chime()
   if(g.done){

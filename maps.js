@@ -202,7 +202,8 @@ const Maps=(()=>{
    buttons.appendChild(b)
   }
   const visit=(k,x,y,s,big)=>{
-   if(g.magic&&g.hidden.includes(k)){
+   const revealed=g.revealed?.[k]
+   if(g.magic&&(revealed?revealed.spirit:g.hidden.includes(k))){
     glow(c,x,y,s*.75,'#b980ffbd')
     disk(c,x,y-s*.08,s*.39,'#281957')
     glow(c,x,y-s*.09,s*.38,'#9654dbb0')
@@ -213,12 +214,18 @@ const Maps=(()=>{
     }
     for(let j=0;j<12;j++)disk(c,Math.sin(j*2)*s*.42,Math.cos(j*2)*s*.34,j%3?1.1:2.1,'#ffebbf')
     c.restore()
+    if(revealed){
+     piece(c,revealed.spirit,x,y+s*.19,s*.72)
+     label(c,x,y+s*.34,'Free',Math.max(12,s*.155),'#bbfff1','#26204a')
+     button(x,y-s*.075,s*1.03,'go',k,'Sail for '+rules.name(revealed.spirit)+' · Free')
+     return
+    }
     c.textAlign='center';c.fillStyle='#fff9e1';c.font=s*.56+'px Title,serif';c.fillText('?',x,y+s*.07)
     label(c,x,y+s*.34,rules.fare+' ✦',Math.max(12,s*.155),'#fff0b3','#432469')
     button(x,y-s*.075,s*1.03,'go',k,'Mystery voyage · '+rules.fare+' Starlight')
     return
    }
-   const item=g.sky[k],r=k===g.rival?.target
+   const item=revealed?.kind??g.sky[k],r=k===g.rival?.target
    let kind=item===4||item===6?item:0
    if(isle)voyages3D.push([k,x,y,s,item])
    else tile(c,x,y,s,{id:item,kind},k,r,false,true)
