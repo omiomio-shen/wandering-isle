@@ -1,5 +1,4 @@
-// A map keeps its two Wonders on replay. Only the first qualifying pattern
-// of each kind is crowned. The board is additive, so a crown never moves.
+// Every island can earn every Wonder once, in any order.
 const Wonders=(()=>{
  const T=typeof module!=='undefined'&&module.exports?require('./rules.js'):Trial
  const catalog={
@@ -10,7 +9,7 @@ const Wonders=(()=>{
   moon:{title:'Moon Sanctuary',points:1500,total:3,unit:'spirit types',icon:0,
    rule:'Place three different spirits beside the same building. The Observatory counts. Find new spirits on mystery voyages.',hint:'Bring three different spirits to one building.'}
  }
- const pair=seed=>[['tree','city'],['moon','tree'],['city','moon']][seed%3]
+ const keys=Object.keys(catalog)
  const type=(g,k)=>g.land[k]?.id
  const free=(g,k)=>type(g,k)==null
  function capital(g){
@@ -57,14 +56,14 @@ const Wonders=(()=>{
  }
  function list(g){
   if(g.variant!=='relics'||!g.wonders)return []
-  return pair(g.seed).map(key=>{
+  return keys.map(key=>{
    const crown=g.wonders[key]
    return {key,...catalog[key],...(crown||pattern(g,key)),done:!!crown}
   })
  }
  function check(g){
   if(!g.wonders)return
-  for(const key of pair(g.seed)){
+  for(const key of keys){
    if(g.wonders[key])continue
    const p=pattern(g,key)
    if(p.count===catalog[key].total&&!p.missingCenter){
@@ -79,6 +78,6 @@ const Wonders=(()=>{
    }
   }
  }
- return {catalog,pair,list,check}
+ return {catalog,total:keys.length,list,check}
 })()
 if(typeof module!=='undefined')module.exports=Wonders

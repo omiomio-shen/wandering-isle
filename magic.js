@@ -52,6 +52,7 @@ const award=(p,s)=>[p?(p>0?'+':'')+p+' pts':'',s?'+'+s+' ✦/turn':''].filter(Bo
 const best=()=>data.best[g.limit]||0
 const missing=()=>T.need(g)+' more cottage'+(T.need(g)===1?'':'s')
 const landName=t=>t.kind===4?'Lagoon · Cottage +25 pts':t.kind===6?'Hill · Palace +50 pts':'Meadow'
+const fullTurns=variant==='relics'?25:30
 const modeName=variant?E.titles[variant]:'Enchanted isle'
 const dust=()=>'<div aria-hidden="true" class="stardust">'+Array.from({length:73},(_,i)=>'<i style="width:'+(i%3+1)+'px;height:'+(i%3+1)+'px;left:'+(i*137.3%100)+'%;top:'+(i*1011.82%100)+'%;animation-delay:-'+(i%9)+'.'+i+'s"></i>').join('')+'</div>'
 const crest='<svg class="crest" viewBox="0 0 150 88" stroke-width="1"><g stroke-width="1.3"><path d="M84 7a35 35 0 1 0 25 45A31 31 0 0 1 84 7Z" fill="#ffdb8840"/><ellipse transform="rotate(-16 75 43)" cx="75" cy="43" rx="67" ry="12"/><circle cx="26" cy="47" r="3" fill="currentColor"/><circle cx="119" cy="42" r="2" fill="currentColor"/><path fill="#ffe5ae" d="M93 14q1 16 14 17-13 1-14 17-1-16-14-17 13-1 14-17Z"/><path d="M38 10v10m-5-5h10m74 49v8m-4-4h8"/></g></svg>'
@@ -61,7 +62,7 @@ function titleScreen(){
  $('message').classList.remove('visible')
  app.classList.add('atHome')
  const active=data.game&&!g.done
- const first=btn('begin','Play · 30 turns','primary','30')+btn('begin','Quick game · 9 turns','sub','9')
+ const first=btn('begin','Play · '+fullTurns+' turns','primary',fullTurns)+btn('begin','Quick game · 9 turns','sub','9')
  const resume=btn('resume','Continue · Turn '+g.turn+' of '+g.limit,'primary')+btn('choose','New game','sub')
  app.innerHTML='<div class="cover"></div>'+dust()+'<div class="tools">'+sound()+'</div>'+
   '<section class="menu titleMenu" aria-label="Main menu">'+crest+
@@ -86,7 +87,8 @@ function enterGame(){
  if(g.done)results()
 }
 function recordRows(){
- return [30,9].map(n=>row(n+' turns',data.best[n]?num(data.best[n])+' pts':'—')).join('')
+ const current=[fullTurns,9].map(n=>row(n+' turns',data.best[n]?num(data.best[n])+' pts':'—')).join('')
+ return current+(variant==='relics'&&data.best[30]?row('30 turns (past record)',num(data.best[30])+' pts'):'')
 }
 function records(){
  popup('Personal bests',recordRows()+'<p class="note">'+(persistent?'Records are saved in this browser.':'Records last only for this session.')+'</p>'+
@@ -94,20 +96,28 @@ function records(){
 }
 function chooseJourney(){
  popup('New game','<p>Choose how long you want to build.</p>'+
-  btn('new','Full game · 30 turns','primary',30)+btn('new','Quick game · 9 turns','sub',9))
+  btn('new','Full game · '+fullTurns+' turns','primary',fullTurns)+btn('new','Quick game · 9 turns','sub',9))
+}
+// Legacy 30-turn saves may finish, but every new full game uses today's limit.
+function gameLength(k){
+ if(k==='length')return g.limit===9?fullTurns:9
+ return (k==='same'?g.limit:+k)===9?9:fullTurns
 }
 function startGame(k){
- if(variant==='relics')World.reset()
- const seed=k==='same'||k==='length'||!data.game?g.seed:newSeed()
- const limit=k==='same'?g.limit:k==='length'?(g.limit===9?30:9):+k
+ const replay=k==='same'||k==='length',limit=gameLength(k)
+ if(variant==='relics'){
+  World.reset()
+  g=E.start(replay?g.seed:undefined,limit,variant,replay?g.deck:undefined)
+ }else{
+  g=E.start(replay||!data.game?g.seed:Math.floor(Math.random()*999999)+1,limit)
+ }
  guide=null;reclaiming=false
- g=E.start(seed,limit)
  pick=null;shop=variant?2:10;highlight=false;zoom=1;lastCircle=null
  $('message').classList.remove('visible')
  enterGame();save();chime(true)
 }
 function confirmNew(k){
- const turns=k==='same'?g.limit:k==='length'?(g.limit===9?30:9):+k
+ const turns=gameLength(k)
  popup('Replace this game?','<p>Your current island is on turn '+g.turn+' of '+g.limit+'. Starting over will replace it. Your personal bests will stay.</p>'+
   btn('begin','Start '+turns+' turns','primary',k))
 }
@@ -144,7 +154,7 @@ let guide=null
 function wonderChip(){
  if(!g.wonders)return ''
  const n=Object.keys(g.wonders).length
- return btn('wonders','<span aria-hidden="true">✧</span> Wonders '+n+'/2','wonderChip'+(guide?' tracking':'')+(n===2?' complete':''))
+ return btn('wonders','<span aria-hidden="true">✧</span> Wonders '+n+'/'+Wonders.total,'wonderChip'+(guide?' tracking':'')+(n===Wonders.total?' complete':''))
 }
 function wonderBook(){
  const cards=E.wonders(g).map(w=>{
@@ -157,7 +167,7 @@ function wonderBook(){
    '<div class="wonderProgress"><b>'+status+'</b>'+(!g.done||w.done?btn('track',action,'',w.key):'')+'</div>'+
    (hint?'<small>'+hint+'</small>':'')+'</section>'
  }).join('')
- popup('Wonders','<p>Complete either pattern to transform your island and score its bonus once.</p>'+cards+
+ popup('Wonders','<p>All three Wonders are available every game. Each scores once.</p>'+cards+
   '<p class="wonderNote">Mint outlines mark your progress. Gold outlines show possible next spots. Any matching layout counts.</p>')
 }
 function tracked(){
@@ -193,11 +203,11 @@ function explanation(){
  const plans='<p><b>Wake a grove.</b> Connect three trees to give every tree in that forest 45 extra points. Trees bloom for another 40 points each after three turns. A cottage earns 35 points per tree it touches.</p>'+
  '<p><b>Protect the crown.</b> Each palace produces '+E.buildings[5][3]+' ✦ per turn. Keep it apart from other palaces for 110 extra points.</p>'+
  '<p><b>Spend wisely.</b> Mills on or next to lagoons start at 3 ✦ per turn. Upgraded structures that produce Starlight earn an extra 1 ✦ per turn, even if a spirit starts their production later. Each structure upgrade costs '+E.cost(g)+' ✦.</p>'
- return (variant==='relics'?'<p><b>Wonders.</b> Tap Wonders to see this game’s two patterns. Complete either to transform a tile and earn its points once. Gifts and terrain bonuses still apply.</p><p><b>Falling stars.</b> Pick one of two permanent gifts on turns '+E.stages(g).join(', ')+'. Tap the gold star to review your gifts.</p><p><b>Land reclamation.</b> Tap Add land to preview a new meadow. It must share two or more edges. The first meadow costs 20 ✦. Each purchase raises the next price by 5 ✦. There’s no limit on how many you can buy. You keep your voyage and receive no discovery.</p>':'')+plans
+ return (variant==='relics'?'<p><b>Wonders.</b> Tap Wonders to track all three patterns. Complete each one to transform a tile and earn its points once. Gifts and terrain bonuses still apply.</p><p><b>Falling stars.</b> Pick one of two permanent gifts on turns '+E.stages(g).join(', ')+'. Tap the gold star to review your gifts.</p><p><b>Land reclamation.</b> Tap Add land to preview a new meadow. It must share two or more edges. The first meadow costs 20 ✦. Each purchase raises the next price by 5 ✦. There’s no limit on how many you can buy. You keep your voyage and receive no discovery.</p>':'')+plans
 }
 function help(){
  if(atHome())return popup('How to play',
-  '<p>Build the highest-scoring island you can in 30 turns, or try a quick 9-turn game.</p>'+
+  '<p>Build the highest-scoring island you can in '+fullTurns+' turns, or try a quick 9-turn game.</p>'+
   '<div class="finder">'+sprite(2)+'<div><b>Start a grove</b><small>Tap the plot worth 160 points to connect three trees. Cottages score more beside trees.</small></div></div>'+
   '<div class="finder">'+sprite(4)+'<div><b>Sail once per turn</b><small>Choose a world around your island and tap a glowing + to place its land. A purple ? costs 4 Starlight and may bring a spirit.</small></div></div>'+
   '<div class="finder">'+sprite(7)+'<div><b>Spend your Starlight</b><small>Build or upgrade as much as you can afford. End your turn to collect more Starlight. Unspent Starlight earns no points.</small></div></div>'+
@@ -246,14 +256,14 @@ function scores(){
  '<p class="note">'+scoreNote()+'</p>')
 }
 function replayOptions(){
- const items=variant==='relics'?'discoveries and Wonders':'discoveries'
- return btn('new','Play again<small>Shuffle '+items+'</small>','primary replayOption',g.limit)+
+ const items=variant==='relics'?'relics':'discoveries'
+ return btn('new','Play again<small>Shuffle '+items+'</small>','primary replayOption',gameLength('same'))+
   btn('new','Replay this game<small>Keep the same '+items+'</small>','sub replayOption','same')
 }
 function menu(){
  popup(modeName,'<p>Turn '+g.turn+' of '+g.limit+(persistent?' · Saved in this browser':' · Saving unavailable')+'</p>'+
  recordRows()+replayOptions()+
- btn('new','Replay with '+(g.limit===9?30:9)+' turns','sub','length')+
+ btn('new','Replay with '+gameLength('length')+' turns','sub','length')+
  (variant==='relics'?btn('home','Title screen','textbtn homeLink'):''))
 }
 function results(){
@@ -447,11 +457,6 @@ function record(action,k,id){
   const target=document.querySelector('[data-action="plot"][data-key="'+(voyage?g.latest:k)+'"]')
   target?.animate([{boxShadow:'0 0 2px 1px #fff4b8'},{boxShadow:'0 0 23px 12px #ffdf81aa'},{boxShadow:'0 0 52px 16px #fff0'}],{duration:740})
  }
-}
-function newSeed(){
- let seed=Math.floor(Math.random()*999999)+1
- if(variant==='relics'&&seed%3===g.seed%3)seed=seed%999999+1
- return seed
 }
 document.addEventListener('keydown',ev=>{
  if(ev.defaultPrevented||dialog.open||atHome()||ev.ctrlKey||ev.altKey||ev.metaKey)return

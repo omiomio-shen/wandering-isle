@@ -37,8 +37,8 @@ const Duet=(()=>{
    const index=g.satchel.lastIndexOf(spirit)
    if(spirit&&index!==-1)g.satchel.splice(index,1)
   }
-  // Preserve the scores of already finished games from before Wonders.
-  if(!g.done&&!g.wonders){g.wonders={};W.check(g)}
+  // Credit newly eligible patterns on unfinished islands. Keep final scores intact.
+  if(!g.done){g.wonders??={};W.check(g)}
   if(!g.starTurns){
    const old=g.limit===9?[2,5,8]:[3,9,16,23]
    const offered=g.relics.length+Number(!!g.choice)
@@ -67,12 +67,12 @@ const Duet=(()=>{
   if(g.variant==='relics'&&index!==-1)g.choice=g.deck.slice(2*index,2*index+2)
  }
  function next(g){return g.variant==='relics'?stages(g).find(n=>n>g.turn):null}
- function start(seed=1140,limit=9,mode=variant){
+ function start(seed=1140,limit=9,mode=variant,deck){
   const g=base.start(seed,limit,mode!=='relics')
-  g.variant=mode;g.light=15;g.relics=[];g.deck=T.shuffle(Object.keys(relics),seed*7117+203)
+  g.variant=mode;g.light=15;g.relics=[]
+  // A fresh deal is independent of the island. Exact replays keep the original deck.
+  g.deck=deck?.slice()??T.shuffle(Object.keys(relics),Math.floor(Math.random()*2**32))
   resume(g)
-  // On the intro map the opening choice teaches two contrasting patterns.
-  if(seed===1140)g.deck=['orchard','twin','tide','forge','circle','festival','peak','wind']
   for(const t of Object.values(g.land))if(t.id===2)t.born=1
   return g
  }
