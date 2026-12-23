@@ -296,13 +296,14 @@ const Sculpt=(()=>{
    }
    tube(o,root,bark,6);tube(o,ridge,vein,4)
   }
-  const arms=small?4:violet?7:5
+  // The World Tree fills the gaps beneath its crown with two extra fans.
+  const arms=small?4:(violet?7:5)+(ancient?2:0)
   for(let j=0;j<arms;j++){
    const top=j===arms-1,a=j*2.397+phase
    const d=top?.093:.322-.012*j+rng()*.045
    const X=sin(a)*d,Z=cos(a)*d,H=top?(violet?.853:.758)+rng()*.061:.481+.044*j+.054*rng()
    const n=j<2?3:j<4?5:6,[sx,sy,sz]=bole[n]
-   const w=top?.208:.113+rng()*.053
+   const w=(top?.208:.113+rng()*.053)*(ancient?1.09:1)
    const bough=[[sx,sy,sz,.032],[sx*.67+X*.28,sy+.065,Z*.29,.026],
     [X*.66,H-.138,Z*.63,.018],[X*.86,H-.101,Z*.9,.016],[X,H-.053,Z,.011],[X,H,.002+Z,.005]]
    tube(o,bough,bark,7)
@@ -312,7 +313,7 @@ const Sculpt=(()=>{
      [X+w*.75*sin(u),H-.012,Z+w*.75*cos(u),.002]],bark,5)
    }
    // Each bough forms a fan, with a dark underlayer and a luminous crown.
-   const leafCount=small?37:114
+   const leafCount=small?37:ancient?134:114
    for(let k=0;k<leafCount;k++){
     const t=k*2.39996+a,dist=sqrt(k/leafCount),r=w*dist*(.85+.18*rng())
     const x=X+r*sin(t),z=Z+r*cos(t)
@@ -326,7 +327,7 @@ const Sculpt=(()=>{
     if(k%3===0)leaf(o,x,y+.021,z,t+.88,length*.69,.055-.04*dist,.014,hue,mix(high,mist,rng()*.66),.017)
    }
    // Curtains of wisteria, tapering into threads of living light.
-   const sprays=small?6:18
+   const sprays=small?6:ancient?21:18
    for(let k=0;k<sprays;k++){
     const t=k*tau/sprays+j+rng()*.08,r=w*(.73+rng()*.37)
     const x=X+sin(t)*r,z=Z+cos(t)*r,y=H-.012
@@ -755,6 +756,11 @@ const Sculpt=(()=>{
   }[t.id]??.808)
   const heading=t.id===8||t.id===10?.18:phase/tau*.68-.34
   const a=make(o,0,.008,0,(F.crown?1.043:1)*size,heading)
+  // Lift the crown above the grove without crowding adjacent trees.
+  if(F.crown==='tree'){
+   const s=a.node.scale.x
+   a.node.scale.set(s*1.16,s*1.25,s*1.16)
+  }
   switch(t.id){
    case 0:observatory(a);break
    case 1:cottage(a,up,F.pair);break

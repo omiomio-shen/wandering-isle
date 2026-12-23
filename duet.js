@@ -180,7 +180,7 @@ const Duet=(()=>{
   return true
  }
  // Old Wandering Isle saves have no reclamation counter.
- const landPrice=g=>g.variant==='relics'?20+10*(g.reclaimed??0):null
+ const landPrice=g=>g.variant==='relics'?20+5*(g.reclaimed??0):null
  function reclaim(g,k){
   const price=landPrice(g)
   if(price===null||g.done||g.choice||g.pending||g.light<price||!base.sites(g).includes(k))return false
