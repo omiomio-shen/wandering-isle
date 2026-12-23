@@ -12,7 +12,7 @@ const Duet=(()=>{
   1:['Cottage',8,35,0,'+35 per adjacent tree. +25 on a lagoon.'],
   2:['Coral tree',7,25,0,'Connect 3 or more trees for +45 each. After 3 turns each tree blooms for +40.'],
   7:['Sun mill',12,45,1,'On or beside a lagoon, earn another 2 ✦ per turn.'],
-  5:['Palace',26,155,0,'+110 if no palace touches it. +50 on a hill. Each needs two cottages.']
+  5:['Palace',26,155,10,'+110 if no palace touches it. +50 on a hill. Each needs two cottages.']
  }
  const relics={
   orchard:['Heartwood',2,'Grow a forest of 5+ trees. Each of its trees next to a cottage gains 85 points.'],
