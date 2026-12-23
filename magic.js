@@ -193,7 +193,7 @@ function explanation(){
  const plans='<p><b>Wake a grove.</b> Connect three trees to give every tree in that forest 45 extra points. Trees bloom for another 40 points each after three turns. A cottage earns 35 points per tree it touches.</p>'+
  '<p><b>Protect the crown.</b> A palace earns 110 extra points while it touches no other palace. Building a neighbor can cost you that bonus. Previews include all gains and losses.</p>'+
  '<p><b>Spend wisely.</b> Mills on or next to lagoons start at 3 ✦ per turn. Upgraded structures that produce Starlight earn an extra 1 ✦ per turn, even if a spirit starts their production later. Each structure upgrade costs '+E.cost(g)+' ✦.</p>'
- return (variant==='relics'?'<p><b>Wonders.</b> Tap Wonders to see this game’s two patterns. Complete either to transform a tile and earn its points once. Gifts and terrain bonuses still apply.</p><p><b>Falling stars.</b> Pick one of two permanent gifts on turns '+E.stages(g).join(', ')+'. Tap the gold star to review your gifts.</p><p><b>Land reclamation.</b> Tap Add land to preview a new meadow. It must share two or more edges. The three extra plots cost 25, 40 and 60 ✦ per game. You keep your voyage and receive no discovery.</p>':'')+plans
+ return (variant==='relics'?'<p><b>Wonders.</b> Tap Wonders to see this game’s two patterns. Complete either to transform a tile and earn its points once. Gifts and terrain bonuses still apply.</p><p><b>Falling stars.</b> Pick one of two permanent gifts on turns '+E.stages(g).join(', ')+'. Tap the gold star to review your gifts.</p><p><b>Land reclamation.</b> Tap Add land to preview a new meadow. It must share two or more edges. The first meadow costs 20 ✦. Each purchase raises the next price by 10 ✦. There’s no limit on how many you can buy. You keep your voyage and receive no discovery.</p>':'')+plans
 }
 function help(){
  if(atHome())return popup('How to play',
@@ -259,15 +259,15 @@ function menu(){
 function results(){
  const points=E.value(g).points
  popup(data.record?'New personal best':'Journey complete','<div class="big">'+num(points)+'</div><p class="center">Points in '+g.limit+' turns</p>'+
- row('Best score',num(best()))+wonderScores()+(variant==='relics'?row('Meadows purchased',(g.reclaimed||0)+' / 3'):row('Lyra',num(g.rival.points)))+row('Rare finds',g.rare+' of '+g.fares+' voyages')+
+ row('Best score',num(best()))+wonderScores()+(variant==='relics'?row('Meadows purchased',num(g.reclaimed||0)):row('Lyra',num(g.rival.points)))+row('Rare finds',g.rare+' of '+g.fares+' voyages')+
  replayOptions()+btn('scores','Score breakdown','sub')+(variant==='relics'?btn('home','Title screen','textbtn homeLink'):''))
 }
 function landButton(){
  if(variant!=='relics'||g.done||g.pending||reclaiming)return ''
  const price=E.landPrice(g)
  const icon='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 29 9v14l-13 7-13-7V9Z M16 10v12M10 16h12"/></svg>'
- return btn('expand',icon+'<span>'+(price?'Add land':'Land')+'<small>'+(price?price+' ✦':'3 / 3')+'</small></span>',
-  'spirit expansion'+(price&&g.light>=price?' ready':''),'',price===null||!!g.choice)
+ return btn('expand',icon+'<span>Add land<small>'+price+' ✦</small></span>',
+  'spirit expansion'+(g.light>=price?' ready':''),'',!!g.choice)
 }
 function spirits(){
  if(reclaiming)return ''
@@ -298,7 +298,7 @@ function landingTip(){
 function tip(){
  if(reclaiming){
   const cost=E.landPrice(g),short=cost-g.light
-  return '<div><b>Meadow '+((g.reclaimed||0)+1)+' of 3 · '+cost+' ✦</b><small>'+
+  return '<div><b>New meadow · '+cost+' ✦</b><small>'+
     (short>0?'Preview only. Save '+short+' more ✦.':'Tap a gold + to buy.')+
     ' Empty land only. Your voyage is unaffected.</small></div>'+cancelPlacement()
  }
@@ -511,7 +511,7 @@ document.addEventListener('click',ev=>{
   if(a==='cancelPlacement'){reclaiming=false;render()}
   return
  }
- if(a==='expand'&&!g.done&&variant==='relics'&&E.landPrice(g)){
+ if(a==='expand'&&!g.done&&variant==='relics'){
   highlight=false;reclaiming=true;zoom=1;$('message').classList.remove('visible');return render()
  }
  if(a==='chart'){
