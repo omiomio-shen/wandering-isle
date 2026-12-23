@@ -54,9 +54,6 @@ body[data-variant=relics] .atHome .cover{
 @keyframes fadehint{0%{opacity:0}12%,72%{opacity:.87}100%{opacity:0}}
 #sheet[data-orbit]{cursor:grab;user-select:none}
 #showcase:active,#sheet[data-orbit]:active{cursor:grabbing}
-.orbitPad{display:flex;position:absolute;left:0;top:4px;gap:5px}
-@media(min-width:761px){.orbitPad{left:-45px;flex-direction:column;gap:8px}}
-@media(max-width:760px){.orbitPad{top:0}.orbitPad .round{width:32px;height:32px}}
 @media(min-aspect-ratio:19/10){
  body[data-variant=relics] .atHome .cover{background-size:100% 100%,max(80%,177.78vh) 100%;background-position:right center}
  #showcase{left:42%;width:48%}

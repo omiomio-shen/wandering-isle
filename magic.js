@@ -192,7 +192,7 @@ function journeyStatus(){
 function explanation(){
  const plans='<p><b>Wake a grove.</b> Connect three trees to give every tree in that forest 45 extra points. Trees bloom for another 40 points each after three turns. A cottage earns 35 points per tree it touches.</p>'+
  '<p><b>Protect the crown.</b> A palace earns 110 extra points while it touches no other palace. Building a neighbor can cost you that bonus. Previews include all gains and losses.</p>'+
- '<p><b>Spend wisely.</b> Mills on or next to lagoons start at 3 ✦ per turn. Upgraded structures that produce Starlight earn an extra 1 ✦ per turn, even if a spirit starts their production later. Your first upgrade costs 7 ✦. Each upgrade raises the price of the next by 2 ✦ across your island.</p>'
+ '<p><b>Spend wisely.</b> Mills on or next to lagoons start at 3 ✦ per turn. Upgraded structures that produce Starlight earn an extra 1 ✦ per turn, even if a spirit starts their production later. Each structure upgrade costs '+E.cost(g)+' ✦.</p>'
  return (variant==='relics'?'<p><b>Wonders.</b> Tap Wonders to see this game’s two patterns. Complete either to transform a tile and earn its points once. Gifts and terrain bonuses still apply.</p><p><b>Falling stars.</b> Pick one of two permanent gifts on turns '+E.stages(g).join(', ')+'. Tap the gold star to review your gifts.</p><p><b>Land reclamation.</b> Tap Add land to preview a new meadow. It must share two or more edges. The three extra plots cost 25, 40 and 60 ✦ per game. You keep your voyage and receive no discovery.</p>':'')+plans
 }
 function help(){
@@ -365,10 +365,9 @@ function draw(){
 }
 function mapControls(placing){
  const zoomButton=circle('zoom',zoom===1?'Zoom in':'Zoom out',zoom===1?'zoomIn':'zoom',zoom!==1)
- const island=variant==='relics'
- const camera=island?'<div class="orbitPad">'+circle('recenter','Reset view and fit island')+zoomButton+'</div>':''
- const tools=placing||g.choice?'':circle('chart',highlight?'Hide tile values':'Show tile values','chart',highlight)
- return camera+'<div class="zoom">'+(island?'':zoomButton)+tools+'</div>'
+ const reset=variant==='relics'?circle('recenter','Reset view and fit island'):''
+ const chart=placing||g.choice?'':circle('chart',highlight?'Hide tile values':'Show tile values','chart',highlight)
+ return '<div class="zoom" role="group" aria-label="Island view">'+reset+zoomButton+chart+'</div>'
 }
 function render(){
  const placing=!!g.pending||reclaiming

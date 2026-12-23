@@ -87,7 +87,7 @@ const Duet=(()=>{
  // A producing tile gets one extra Starlight, regardless of the number
  // of income sources or whether a neighboring spirit arrived first.
  const upgradeBonus=(id,rows)=>[upPoints(id),rows.some(row=>row.s>0)?1:0]
- const cost=g=>7+2*Object.values(g.land).filter(t=>t.up).length
+ const cost=()=>7
  function ledger(g,k){
   const t=g.land[k],id=t?.id
   if(id==null||base.magicId(id))return []
