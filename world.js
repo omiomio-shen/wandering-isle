@@ -52,7 +52,6 @@ const World=(()=>{
   switch(data.kind){
    case 'spin':o.rotation.z=.55+u;break
    case 'orbit':o.rotation.y=u;break
-   case 'bob':o.position.y=data.base+.044*Math.sin(u);break
    case 'flutter':{
     const drift=t*1.91+data.speed
     o.position.y=data.base+.056*Math.sin(drift)+.014*Math.sin(7*t+data.speed)
@@ -250,10 +249,6 @@ const World=(()=>{
    piece.position.set(u+v*.5,h,v*.866);gallery.add(piece)
    if(kind===4)piece.add(S.falls())
   }
-  for(const [x,y,z,id,size] of [[-1.96,.69,-1.01,2,.34],[1.81,.33,-1.14,3,.35],[1.83,-.186,.593,1,.24]]){
-   const a=S.tile({id,kind:0},id*52,{hero:true});a.position.set(x,y,z);a.scale.setScalar(size)
-   gallery.add(S.motion(a,'bob',size*3))
-  }
  }
  function title(){
   const box=document.getElementById('showcase')
@@ -262,7 +257,7 @@ const World=(()=>{
   const w=box.clientWidth,h=box.clientHeight
   if(!w||!h)return
   use(box,w,h,true)
-  lens.aspect=w/h;lens.userData.distance=Math.max(6.07,7.82/lens.aspect)
+  lens.aspect=w/h;lens.userData.distance=Math.max(6.07,7.82/lens.aspect)/.95
   lens.updateProjectionMatrix()
   paint(performance.now())
  }

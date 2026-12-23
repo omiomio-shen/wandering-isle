@@ -66,7 +66,7 @@ function titleScreen(){
  const resume=btn('resume','Continue · Turn '+g.turn+' of '+g.limit,'primary')+btn('choose','New game','sub')
  app.innerHTML='<div class="cover"></div>'+dust()+'<div class="tools">'+sound()+'</div>'+
   '<section class="menu titleMenu" aria-label="Main menu">'+crest+
-  '<div class="wordmark"><div class="series">The World Within</div><h1>Wandering <span>Isle</span></h1></div>'+
+  '<div class="wordmark"><h1>Wandering <span>Isle</span></h1></div>'+
   '<div class="tag">Sail between worlds. Grow a floating island.</div>'+
   '<div class="stack">'+(active?resume:first)+
   '<div class="center">'+btn('help',ico('help')+'How to play','textbtn')+btn('records',ico('score')+'Records','textbtn')+'</div></div>'+
