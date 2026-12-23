@@ -5,7 +5,16 @@ const Duet=(()=>{
  const T=node?require('./rules.js'):Trial,base=node?require('./enchant.js'):Enchant
  const variant=node?'grove':document.body.dataset.variant
  const W=node?require('./wonders.js'):variant==='relics'?Wonders:null
- const wonders=g=>W?.list(g)||[]
+ function wonders(g){
+  const list=W?.list(g)||[]
+  const tree=list.find(w=>w.key==='tree'&&w.done)
+  if(tree){
+   // Show the entire living grove without changing the original seven-tile award.
+   tree.tiles=[...forest(g,tree.center)]
+   tree.income=tree.tiles.length
+  }
+  return list
+ }
  const titles={grove:'Wildwood',relics:'Wandering Isle'}
  const buildings={
   0:['Observatory',0,0,6,'Generates 6 Starlight each turn.'],
@@ -91,15 +100,17 @@ const Duet=(()=>{
   const t=g.land[k],id=t?.id
   if(id==null||base.magicId(id))return []
   const [,price,p,s]=buildings[id],rows=[]
+  const size=id===2?forest(g,k).size:0
   const add=(title,p,s=0,source=null)=>rows.push({title,p,s,source})
   add(buildings[id][0],p,s)
   if(g.wonders)for(const [key,w] of Object.entries(g.wonders)){
-   if(w.center===k)add(W.catalog[key].title,W.catalog[key].points)
+   // Credit the whole connected grove once, on the World Tree itself.
+   if(w.center===k)add(W.catalog[key].title,W.catalog[key].points,key==='tree'?size:0)
   }
   if(!id)return rows
   const adj=near(g,k),of=i=>adj.filter(j=>g.land[j].id===i)
   const water=[k,...adj].some(j=>g.land[j].kind===4)
-  const trees=of(2),homes=of(1),palaces=of(5),size=id===2?forest(g,k).size:0
+  const trees=of(2),homes=of(1),palaces=of(5)
   if(id===2){
    if(size>=3)add('Grove',45)
    if(g.turn-t.born>=3)add('In bloom',40)

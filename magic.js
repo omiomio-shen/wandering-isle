@@ -156,18 +156,19 @@ function wonderChip(){
  const n=Object.keys(g.wonders).length
  return btn('wonders','<span aria-hidden="true">✧</span> Wonders '+n+'/'+Wonders.total,'wonderChip'+(guide?' tracking':'')+(n===Wonders.total?' complete':''))
 }
+const wonderReward=(points,income,unit='pts')=>'+'+num(points)+' '+unit+(income?' · +'+income+' ✦/turn':'')
 function wonderBook(){
  const cards=E.wonders(g).map(w=>{
   const status=w.done?'Awakened on turn '+w.turn:w.count+' / '+w.total+' '+w.unit
   const hint=w.done||g.done?'':w.key==='tree'&&w.missingCenter?'Plant the center tree first.':w.key==='moon'&&w.missingCenter?'Build a cottage, mill or palace in the center.':w.key==='city'?'Each palace needs two cottages on your island.':''
   const action=guide===w.key?'Hide guide':w.done?'Show landmark':'Show on map'
   return '<section class="wonderCard '+w.key+(w.done?' earned':'')+'"><div class="wonderName">'+sprite(w.icon)+
-   '<div><h3>'+w.title+'</h3><strong>+'+num(w.points)+' points</strong></div></div>'+
+   '<div><h3>'+w.title+'</h3><strong>'+wonderReward(w.points,w.income,'points')+'</strong></div></div>'+
    '<p>'+w.rule+'</p><div class="steps" aria-hidden="true">'+Array.from({length:w.total},(_,i)=>'<i class="'+(i<w.count?'filled':'')+'"></i>').join('')+'</div>'+
    '<div class="wonderProgress"><b>'+status+'</b>'+(!g.done||w.done?btn('track',action,'',w.key):'')+'</div>'+
    (hint?'<small>'+hint+'</small>':'')+'</section>'
  }).join('')
- popup('Wonders','<p>All three Wonders are available every game. Each scores once.</p>'+cards+
+ popup('Wonders','<p>Each Wonder awards points once. The World Tree also earns Starlight every turn.</p>'+cards+
   '<p class="wonderNote">Mint outlines mark your progress. Gold outlines show possible next spots. Any matching layout counts.</p>')
 }
 function tracked(){
@@ -181,7 +182,7 @@ function guideBar(){
  const landing=w.targets.some(k=>sites.includes(k))
  const open=w.targets.some(k=>g.land[k]?.id===null)
  let task=w.hint
- if(w.done)task='+'+num(w.points)+' pts'
+ if(w.done)task=wonderReward(w.points,w.income)
  else if(placing&&landing)task='Add land at a gold outline'
  else if(!open&&landing)task='Sail to extend the pattern'
  else if(open&&w.missingCenter)task=w.key==='tree'?'Plant on the gold outline':'Build on the gold outline'
@@ -439,7 +440,8 @@ function record(action,k,id){
  if(won.length){
   const titles=won.map(key=>Wonders.catalog[key].title).join(' & ')
   const prize=won.reduce((sum,key)=>sum+Wonders.catalog[key].points,0)
-  toast(titles+' awakened · +'+num(prize)+' pts',3500)
+  const income=won.includes('tree')?E.forest(g,g.wonders.tree.center).size:0
+  toast(titles+' awakened · '+wonderReward(prize,income),3500)
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
    for(const key of won)g.wonders[key].tiles.forEach((j,i)=>{
     const el=document.querySelector('[data-action="plot"][data-key="'+j+'"]')

@@ -3,7 +3,7 @@ const Wonders=(()=>{
  const T=typeof module!=='undefined'&&module.exports?require('./rules.js'):Trial
  const catalog={
   tree:{title:'World Tree',points:800,total:7,unit:'trees',icon:2,
-   rule:'Surround a coral tree with six more coral trees, one on every side.',hint:'Plant a full ring around one tree.'},
+   rule:'Surround a coral tree with six more. The World Tree earns 1 ✦ per turn for every tree in its connected grove, including itself.',hint:'Plant a full ring around one tree.'},
   city:{title:'Celestial Capital',points:1200,total:3,unit:'palaces',icon:5,
    rule:'Link three palaces through one connected group of cottages. Each palace must touch the group.',hint:'Join three palaces with a chain of cottages.'},
   moon:{title:'Moon Sanctuary',points:1500,total:3,unit:'spirit types',icon:0,
