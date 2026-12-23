@@ -41,9 +41,9 @@ const circle=(action,title,ic=action,on=false,off=false)=>'<button data-action="
 const row=(t,v)=>'<div class="row"><span>'+t+'</span><b class="gold">'+v+'</b></div>'
 const sound=()=>circle('sound','Sound '+(data.sound?'on':'off'),data.sound?'sound':'silent')
 function popup(title,html){
- dialog.innerHTML='<div class="heading"><h2>'+title+'</h2>'+circle('close','Close')+'</div>'+html
+ dialog.innerHTML='<div class="heading"><h2>'+title+'</h2>'+circle('close','Close')+'</div><div class="modalBody">'+html+'</div>'
  if(!dialog.open)dialog.showModal()
- dialog.scrollTop=0
+ else dialog.querySelector('[data-action="close"]').focus({preventScroll:true})
 }
 function toast(str,ms=1800){
  clearTimeout(msgTimer);$('message').textContent=str;$('message').classList.add('visible')
@@ -91,11 +91,11 @@ function recordRows(){
 }
 function records(){
  popup('Personal bests',recordRows()+'<p class="note">'+(persistent?'Records are saved in this browser.':'Records last only for this session.')+'</p>'+
-  (data.game&&g.done?btn('resume','Last island · '+num(E.value(g).points)+' pts','primary'):'')+btn('close','Back','sub'))
+  (data.game&&g.done?btn('resume','Last island · '+num(E.value(g).points)+' pts','primary'):''))
 }
 function chooseJourney(){
  popup('New game','<p>Choose how long you want to build.</p>'+
-  btn('new','Full game · 30 turns','primary',30)+btn('new','Quick game · 9 turns','sub',9)+btn('close','Back','textbtn'))
+  btn('new','Full game · 30 turns','primary',30)+btn('new','Quick game · 9 turns','sub',9))
 }
 function startGame(k){
  if(variant==='relics')World.reset()
@@ -110,7 +110,7 @@ function startGame(k){
 function confirmNew(k){
  const turns=k==='same'?g.limit:k==='length'?(g.limit===9?30:9):+k
  popup('Replace this game?','<p>Your current island is on turn '+g.turn+' of '+g.limit+'. Starting over will replace it. Your personal bests will stay.</p>'+
-  btn('begin','Start '+turns+' turns','primary',k)+btn('close','Cancel','sub'))
+  btn('begin','Start '+turns+' turns','primary',k))
 }
 function relicHint(key){
  if(key==='orchard'){
@@ -139,7 +139,7 @@ function relicBook(){
  }).join('')
  popup(choosing?'A falling star':'Your relics',
   '<p>'+(choosing?'Choose one gift for the rest of this journey. It affects your island now and everything you build later.':'These gifts are always active. '+(E.next(g)?'Your next choice arrives on turn '+E.next(g)+'.':'All stars have fallen.'))+'</p>'+
-  cards+btn('close',choosing?'Look at my island':'Back to the isle','sub'))
+  cards)
 }
 let guide=null
 function wonderChip(){
@@ -159,7 +159,7 @@ function wonderBook(){
    (hint?'<small>'+hint+'</small>':'')+'</section>'
  }).join('')
  popup('Wonders','<p>These two Wonders belong to this map. Complete a pattern to transform your island and score its bonus once.</p>'+cards+
-  '<p class="wonderNote">Mint outlines mark your progress. Gold outlines show possible next spots. Any matching layout counts.</p>'+btn('close','Back to the isle','sub'))
+  '<p class="wonderNote">Mint outlines mark your progress. Gold outlines show possible next spots. Any matching layout counts.</p>')
 }
 function tracked(){
  return guide&&E.wonders(g).find(w=>w.key===guide)
@@ -202,8 +202,7 @@ function help(){
   '<div class="finder">'+sprite(2)+'<div><b>Start a grove</b><small>Tap the plot worth 160 points to connect three trees. Cottages score more beside trees.</small></div></div>'+
   '<div class="finder">'+sprite(4)+'<div><b>Sail once per turn</b><small>Choose a world around your island and tap a glowing + to place its land. A purple ? costs 4 Starlight and may bring a spirit.</small></div></div>'+
   '<div class="finder">'+sprite(7)+'<div><b>Spend your Starlight</b><small>Build or upgrade as much as you can afford. End your turn to collect more Starlight. Unspent Starlight earns no points.</small></div></div>'+
-  '<div class="finder">'+sprite(5)+'<div><b>Plan for Wonders</b><small>Tap Wonders to see which layouts earn big bonuses. Falling stars offer gifts that last all game.</small></div></div>'+
-  btn('close','Back to title','primary'))
+  '<div class="finder">'+sprite(5)+'<div><b>Plan for Wonders</b><small>Tap Wonders to see which layouts earn big bonuses. Falling stars offer gifts that last all game.</small></div></div>')
  popup('Grow your island',
  (variant?explanation():'')+
  '<p><b>Your score counts once.</b> Aim for a personal best in '+g.limit+' turns. Tap Score for the math. Starlight (✦) pays for building. You collect income between turns. Unspent ✦ earns no points.</p>'+
@@ -211,7 +210,7 @@ function help(){
  (variant==='relics'?'<p><b>Beat your best.</b> After each turn, compare your score with the same turn in your best game. Tap Best for details. Short and long games have separate records.</p>':'<p>Lyra takes the pink ! at the end of every even turn unless you get there first.</p>')+
  '<p><b>Build as often as you can afford.</b> The big number is your total score change. The smaller line shows how bonuses or losses affect the base points. Tap a building to inspect or upgrade it.</p>'+
  '<p><b>Spirits take up a plot.</b> They boost matching neighbors, including ones you add later. Tap a spirit to see light flow toward each neighbor it helps. Bonuses stack. Find your spirits just above the buildings. Tap one to place it for free, or save it for a later turn.</p>'+
- [1,2,7,5].map(id=>'<div class="finder">'+sprite(id)+'<div><b>'+E.name(id)+'</b><small>'+E.buildings[id][4]+'</small></div></div>').join('')+btn('close','Back to the isle','primary'))
+ [1,2,7,5].map(id=>'<div class="finder">'+sprite(id)+'<div><b>'+E.name(id)+'</b><small>'+E.buildings[id][4]+'</small></div></div>').join(''))
 }
 function benchmark(){
  if(variant!=='relics'){
@@ -245,12 +244,11 @@ function scores(){
  Object.entries(groups).map(([key,r])=>row(key+(r.count>1?' × '+r.count:''),award(r.p,r.s))).join('')+
  (g.extra||g.bank?row('Voyages',award(g.bank,g.extra)):'')+
  row('Total',num(v.points)+' pts · +'+v.income+' ✦/turn')+row('Best in '+g.limit+' turns',best()?num(best()):'First run')+
- '<p class="note">'+scoreNote()+'</p>'+btn('close','Back to the isle','primary'))
+ '<p class="note">'+scoreNote()+'</p>')
 }
 function menu(){
  popup(modeName,'<p>Map '+g.seed+' · Turn '+g.turn+' of '+g.limit+(persistent?' · Saved in this browser':' · Saving unavailable')+'</p>'+
  recordRows()+
- btn('close',g.done?'View final island':'Keep playing','primary')+
  btn('new','Replay this map','sub','same')+btn('new','This map · '+(g.limit===9?30:9)+' turns','sub','length')+
  btn('new','New map · '+g.limit+' turns','sub',g.limit)+
  (variant==='relics'?btn('home','Title screen','textbtn homeLink'):''))
@@ -259,7 +257,7 @@ function results(){
  const points=E.value(g).points
  popup(data.record?'New personal best':'Journey complete','<div class="big">'+num(points)+'</div><p class="center">Points in '+g.limit+' turns</p>'+
  row('Best score',num(best()))+wonderScores()+(variant==='relics'?row('Meadows purchased',(g.reclaimed||0)+' / 3'):row('Lyra',num(g.rival.points)))+row('Rare finds',g.rare+' of '+g.fares+' voyages')+
- btn('new','Replay this map','primary','same')+btn('new','Try a new map','sub',g.limit)+btn('scores','Score breakdown','sub')+btn('close','View final island','sub')+(variant==='relics'?btn('home','Title screen','textbtn homeLink'):''))
+ btn('new','Replay this map','primary','same')+btn('new','Try a new map','sub',g.limit)+btn('scores','Score breakdown','sub')+(variant==='relics'?btn('home','Title screen','textbtn homeLink'):''))
 }
 function landButton(){
  if(variant!=='relics'||g.done||g.pending||reclaiming)return ''
@@ -519,7 +517,7 @@ document.addEventListener('click',ev=>{
   row('A familiar discovery','50%')+row('A rare spirit','50%')+
   '<p class="note">Only mist worlds offer these spirits.</p>'+
   [8,3,11].map(id=>'<div class="finder">'+sprite(id)+'<div><b>'+E.name(id)+'</b><small>'+E.describe(id)+'</small></div></div>').join('')+
-  btn('confirm',g.light<4?'Need '+(4-g.light)+' more ✦':'Sail for 4 ✦','primary','',g.light<4)+btn('close','Stay here','sub'))
+  btn('confirm',g.light<4?'Need '+(4-g.light)+' more ✦':'Sail for 4 ✦','primary','',g.light<4))
  }
  if(a==='confirm'){dialog.close();return depart(destination)}
  if(a==='end'&&!g.traveled)return popup('Sail before leaving?','<p>You still have a free voyage this turn. Sailing adds land and a reward.</p>'+btn('return','Choose a world','primary')+btn('skip','Skip voyage and end turn','sub'))

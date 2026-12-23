@@ -64,3 +64,9 @@ dialog .choice{width:100%;text-align:left;justify-content:flex-start}
  .landing .spirits{margin:0 auto}
  .landing .tip{min-height:58px}
 }
+
+/* Keep the single close control reachable while the contents scroll. */
+#modal[open]{display:flex;flex-direction:column;overflow:hidden}
+#modal>.heading{flex:none}
+#modal>.modalBody{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;margin:-4px;padding:4px}
+#modal>.modalBody>:last-child{margin-bottom:0}
