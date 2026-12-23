@@ -199,7 +199,7 @@ function explanation(){
 function help(){
  if(atHome())return popup('How to play',
   '<p>Build the highest-scoring island you can in 30 turns, or try a quick 9-turn game.</p>'+
-  '<div class="finder">'+sprite(2)+'<div><b>Start a grove</b><small>Tap the highlighted plot worth 160 points to connect three trees. Cottages score more beside trees.</small></div></div>'+
+  '<div class="finder">'+sprite(2)+'<div><b>Start a grove</b><small>Tap the plot worth 160 points to connect three trees. Cottages score more beside trees.</small></div></div>'+
   '<div class="finder">'+sprite(4)+'<div><b>Sail once per turn</b><small>Choose a world around your island and tap a glowing + to place its land. A purple ? costs 4 Starlight and may bring a spirit.</small></div></div>'+
   '<div class="finder">'+sprite(7)+'<div><b>Spend your Starlight</b><small>Build or upgrade as much as you can afford. End your turn to collect more Starlight. Unspent Starlight earns no points.</small></div></div>'+
   '<div class="finder">'+sprite(5)+'<div><b>Plan for Wonders</b><small>Tap Wonders to see which layouts earn big bonuses. Falling stars offer gifts that last all game.</small></div></div>'+
@@ -209,8 +209,8 @@ function help(){
  '<p><b>Your score counts once.</b> Aim for a personal best in '+g.limit+' turns. Tap Score for the math. Starlight (✦) pays for building. You collect income between turns. Unspent ✦ earns no points.</p>'+
  '<p><b>Sail once per turn.</b> Choose a world, then tap a glowing + to place its tile. It must share at least two edges with your island. Visible worlds are free. A purple ? costs 4 ✦ and has a 50% chance of a spirit.</p>'+
  (variant==='relics'?'<p><b>Beat your best.</b> After each turn, compare your score with the same turn in your best game. Tap Best for details. Short and long games have separate records.</p>':'<p>Lyra takes the pink ! at the end of every even turn unless you get there first.</p>')+
- '<p><b>Build as often as you can afford.</b> Choose a piece and compare open plots. Gold numbers include a neighbor bonus. Tap buildings to inspect or upgrade them.</p>'+
- '<p><b>Spirits take up a plot.</b> They help all six neighbors, even ones you add later. Bonuses stack. Find your spirits just above the buildings. Tap one to place it for free, or save it for a later turn.</p>'+
+ '<p><b>Build as often as you can afford.</b> The big number is your total score change. The smaller line shows how bonuses or losses affect the base points. Tap a building to inspect or upgrade it.</p>'+
+ '<p><b>Spirits take up a plot.</b> They boost matching neighbors, including ones you add later. Tap a spirit to see light flow toward each neighbor it helps. Bonuses stack. Find your spirits just above the buildings. Tap one to place it for free, or save it for a later turn.</p>'+
  [1,2,7,5].map(id=>'<div class="finder">'+sprite(id)+'<div><b>'+E.name(id)+'</b><small>'+E.buildings[id][4]+'</small></div></div>').join('')+btn('close','Back to the isle','primary'))
 }
 function benchmark(){
@@ -318,10 +318,12 @@ function tip(){
   if(id==null)info=landName(t)+'<small>Pick a piece below to compare spots.</small>'
   else if(E.magicId(id)){
    const links=E.links(g,pick)
-   const direct=links.length*E.spirits[id][2],income=links.length*E.spirits[id][3]
-   const circle=variant==='relics'?IsleFX.circleBonus(E,undo.at(-1),g,pick):0
-   const detail=circle?E.relics.circle[0]+' +'+circle+' pts · '+(direct+circle)+' pts total':E.describe(id)+(!g.traveled&&!g.done?' Sail to an outer world next.':'')
-   info='<b>'+E.name(id)+'</b> · '+(links.length?links.length+' boosted · '+award(direct,income):circle?'No direct bonus':'No bonus yet')+'<small>'+detail+'</small>'
+   const direct=links.reduce((total,b)=>total+b.p,0),income=links.reduce((total,b)=>total+b.s,0)
+   const target=E.spirits[id][4]
+   const reach=links.length+' '+target+(links.length===1?'':'s')
+   const circleGain=variant==='relics'?IsleFX.circleBonus(E,undo.at(-1),g,pick):0
+   const detail=circleGain?award(direct+circleGain,income)+' · Includes '+circleGain+' Moon circle pts':links.length?award(direct,income):E.describe(id)
+   info='<b>'+E.name(id)+'</b> · '+(links.length?'Powering '+reach:'No '+target+'s nearby')+'<small>'+detail+'</small>'
   }else{
    const [,cost,p,s]=E.buildings[id],outgoing=E.links(g,pick).filter(r=>r.source===pick)
    info='<b>'+E.name(id)+'</b> · '+award(...E.tile(g,pick))+'<small>'+E.ledger(g,pick).map(r=>(r.source||r.title!==E.name(id)?r.title:'Base')+' '+award(r.p,r.s)).join(' · ')+

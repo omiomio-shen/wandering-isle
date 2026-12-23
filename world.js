@@ -122,6 +122,46 @@ const World=(()=>{
   }
   light.fill()
  }
+ // Use the board's projection and clock. Only the selected tile's direct
+ // links are visible. Always travel from the giver to the receiver.
+ let streams=[]
+ function shineLinks(t){
+  if(hero||!streams.length)return
+  light.save()
+  light.globalCompositeOperation='source-over'
+  light.lineCap='round'
+  for(const {x,y,dx,dy,bend,size,phase} of streams){
+   const X=u=>x+dx*u,Y=u=>y+dy*u-4*u*(1-u)*bend
+   const arc=(start,end,width,color)=>{
+    light.beginPath();light.moveTo(X(start),Y(start))
+    light.quadraticCurveTo(X((start+end)/2),Y(start)+(end-start)*(.5*dy-2*bend*(1-2*start)),X(end),Y(end))
+    light.strokeStyle=color;light.lineWidth=width;light.stroke()
+   }
+   light.globalAlpha=1
+   arc(.13,.87,3.9*size,'#102852a1')
+   arc(.13,.87,1.55*size,'#8ee7ffdc')
+   const f=reduced.matches?.68:(t*.78+phase)%1
+   const u=.19+f*.66,angle=Math.atan2(dy-4*bend*(1-2*u),dx)
+   const opacity=reduced.matches?1:Math.min(1,f*7,(1-f)*7)
+   light.globalAlpha=opacity
+   arc(Math.max(.13,u-.21),u,2*size,'#adf7ff')
+   aura(X(u),Y(u),12*size,'#38eaff',0)
+   for(let j=1;j<=3;j++){
+    const v=u-.064*j
+    if(v<.13)continue
+    light.globalAlpha=opacity*(1-j*.21)
+    aura(X(v),Y(v),(6-j)*size,'#70ffff',size*(3-j*.4))
+   }
+   light.save()
+   light.globalAlpha=opacity;light.translate(X(u),Y(u));light.rotate(angle)
+   light.beginPath();light.moveTo(5.2*size,0)
+   light.lineTo(-4*size,-3.8*size);light.lineTo(-2*size,0);light.lineTo(-4*size,3.8*size)
+   light.closePath();light.strokeStyle='#115385';light.lineWidth=1.3*size
+   light.stroke();light.fillStyle='#f1ffff';light.fill()
+   light.restore()
+  }
+  light.restore()
+ }
  function shine(t){
   const w=halos.width,h=halos.height
   light.clearRect(0,0,w,h)
@@ -184,6 +224,7 @@ const World=(()=>{
   scene.traverseVisible(o=>move(o,t))
   renderer.render(scene,cam,hero||dirty)
   shine(t)
+  shineLinks(t)
   dirty=false
  }
  function loop(now){
@@ -233,8 +274,15 @@ const World=(()=>{
    if(x.material.userData.private)x.material.dispose()
   })
  }
- function field(host,w,h,unit,mx,my,pieces,sat){
+ function field(host,w,h,unit,mx,my,pieces,sat,flows=[]){
   use(host,w,h,false)
+  const d=halos.width/w
+  streams=flows.map(([[sx,sy],[ex,ey]],i)=>{
+   const dx=(ex-sx)*d,dy=(ey-sy)*d
+   const bend=Math.min(Math.abs(dx)*.2,unit*d*.132)
+   return {x:sx*d,y:(sy-unit*.159)*d,dx,dy,bend,
+    size:d*clamp(unit*.015,.86,1.51),phase:i*.27}
+  })
   const a=view.yaw,b=view.pitch
   ortho.left=mx-w/(2*unit);ortho.right=mx+w/(2*unit)
   ortho.top=-my+h/(2*unit);ortho.bottom=-my-h/(2*unit)

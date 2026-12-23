@@ -115,6 +115,41 @@ const Maps=(()=>{
   for(let n=0;n<6;n++)c.lineTo(Math.sin(n*Math.PI/3)*s*.464,-Math.cos(n*Math.PI/3)*s*.34)
   c.closePath();c.stroke();c.restore()
  }
+ // The large number is the net change across the island, including the
+ // effect on pieces already in play. Never add the breakdown to it again.
+ function reward(c,x,y,unit,p,s,base=0){
+  const points=p||!s,change=base?p-base:0
+  const px=Math.max(10,Math.min(16,unit*.164)),sub=Math.max(9,Math.round(px*.76))
+  const cap=Math.min(unit*.85,128),pad=unit<65?3:5
+  const rows=[]
+  const line=(str,font,color)=>{c.font=font;rows.push({str,font,color,w:c.measureText(str).width})}
+  const headline='800 '+px+'px Nunito,sans-serif',small='700 '+sub+'px Nunito,sans-serif'
+  c.save()
+  const income=s?(s<0?'−':'+')+Math.abs(s)+(unit<64?'✦':' ✦/t'):''
+  const compact=change&&income&&unit<54
+  if(points)line((p<0?'−':'+')+Math.abs(p)+(unit>=75?' pts':'')+(compact?' '+income:''),headline,'#0d2141')
+  if(change){
+   c.font=small
+   const sign=change<0?'−':'+'
+   const math=base+(unit<65?sign:' '+sign+' ')+Math.abs(change)
+   const desc=math+(change>0?' bonus':'')
+   line(c.measureText(desc).width+2*pad<=cap?desc:math,small,'#20466a')
+  }
+  if(s&&!compact)line(income,points?small:headline,'#10385a')
+  const width=Math.min(cap,Math.max(...rows.map(r=>r.w))+pad*2)
+  const step=Math.min(px*1.04,unit*.49/Math.max(1,rows.length-1))
+  const height=Math.max(rows.length*9,Math.min(px*1.48+(rows.length-1)*step,unit*.54))
+  const gap=rows.length>1?Math.min(step,(height-px*.97)/(rows.length-1)):0
+  c.beginPath()
+  c.roundRect(x-width/2,y-height/2,width,height,Math.min(height*.5,px*.81))
+  c.fillStyle='#b8ebff';c.strokeStyle='#264a70';c.lineWidth=1.25;c.stroke();c.fill()
+  c.textAlign='center';c.textBaseline='middle'
+  rows.forEach((r,i)=>{
+   c.font=r.font;c.fillStyle=r.color
+   c.fillText(r.str,x,y+(i-(rows.length-1)/2)*gap+.65,width-2*pad)
+  })
+  c.restore()
+ }
  function field(canvas,buttons,g,sky,id,selected,zoom,highlight,reclaiming=false,guide=null){
   const rules=g.magic?(g.variant?Duet:Enchant):null
   const box=canvas.parentElement.parentElement
@@ -324,15 +359,30 @@ const Maps=(()=>{
    const included=guide?.tiles.includes(k)
    if(included||guide?.targets.includes(k))traces.push(()=>trace(c,x,y,unit,included,guide.center===k))
    let detail=crown?' · '+Wonders.catalog[crown[0]].title:''
+   if(isle&&bonds.length){
+    for(const link of bonds)if(link.other===k||selected===k){
+     const from=rules.name(g.land[link.source].id),to=rules.name(g.land[link.to].id)
+     if(selected===k&&link.source===k)continue
+     detail+=' · '+(link.source===k?'Gives '+to+' ':'From '+from+' ')+summary(link.p,link.s)
+    }
+    if(selected===k){
+     const gifts=bonds.filter(b=>b.source===k)
+     if(gifts.length)detail+=' · Gives '+gifts.length+' neighbor'+(gifts.length===1?' ':'s ')+
+      summary(gifts.reduce((a,b)=>a+b.p,0),gifts.reduce((a,b)=>a+b.s,0))
+    }
+   }
    if(g.magic&&preview){
     const pred=rules.preview(g,k,id)
     if(pred){
+     const base=rules.buildings[id]?.[2]||0
+     const diff=pred.p-base
      detail=' · '+summary(pred.p,pred.s)
+     if(base&&diff)detail+=' · '+base+' base '+(diff>0?'plus '+diff+' bonus':'minus '+Math.abs(diff)+' lost')
      if(pred.crowns?.length){
       detail+=' · Awaken '+pred.crowns.join(' & ')
-      badges.push(()=>label(c,x,y-unit*.23,'✦',Math.max(11,unit*.16),'#fff6ba','#48277c'))
+      badges.push(()=>label(c,x,y-unit*.348,'✦',Math.max(11,unit*.16),'#fff6ba','#48277c'))
      }
-     badges.push(()=>badge(x,y,pred.p,pred.s,pred.p<0?'#ffa1bf':pred.bonus||pred.links.length?'#ffe299':'#afeee8'))
+     badges.push(()=>reward(c,x,y,unit,pred.p,pred.s,base))
     }
    }else if(preview){
     const test={...g,light:1e4,land:{...g.land,[k]:{...t}}}
@@ -382,15 +432,20 @@ const Maps=(()=>{
     }
    }
   }
+  const flows=[]
   for(const b of bonds){
-   const [x,y]=pos(b.other),[a,h]=pos(selected)
-   path(c,[a,h],[x,y],'#fff2be',2.5)
-   badges.push(()=>badge(x,y+.085*unit,b.p,b.s,'#ffe299'))
+   const [x,y]=pos(b.other)
+   if(isle)flows.push([pos(b.source),pos(b.to)])
+   else path(c,pos(b.source),pos(b.to),'#99e9ff',2.5)
+   // Keep the middle of a vertical link clear whichever end is selected.
+   const above=y<pos(selected)[1]-.3*unit
+   const by=above?Math.max(.245*unit,y-.523*unit):y+.155*unit
+   badges.push(()=>reward(c,x,by,unit,b.p,b.s))
   }
   for(const fn of traces)fn()
   for(const fn of badges)fn()
   for(let args of sat)visit(...args)
-  if(isle)World.field(canvas.parentElement,cw,ch,unit,(right+left)/2,(top+bottom)/2,pieces3D,voyages3D)
+  if(isle)World.field(canvas.parentElement,cw,ch,unit,(right+left)/2,(top+bottom)/2,pieces3D,voyages3D,flows)
   return {unit,pos}
  }
  return {mini,field}
