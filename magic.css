@@ -76,3 +76,6 @@ dialog .choice{width:100%;text-align:left;justify-content:flex-start}
  [data-variant=relics] .space{margin-left:33px}
  [data-variant=relics] .orbitPad{left:-33px;flex-direction:column}
 }
+
+dialog .replayOption{flex-direction:column;gap:1px;padding:9px 12px}
+dialog .replayOption.primary small{color:#5b3850}

@@ -157,7 +157,7 @@ function wonderBook(){
    '<div class="wonderProgress"><b>'+status+'</b>'+(!g.done||w.done?btn('track',action,'',w.key):'')+'</div>'+
    (hint?'<small>'+hint+'</small>':'')+'</section>'
  }).join('')
- popup('Wonders','<p>These two Wonders belong to this map. Complete a pattern to transform your island and score its bonus once.</p>'+cards+
+ popup('Wonders','<p>Complete either pattern to transform your island and score its bonus once.</p>'+cards+
   '<p class="wonderNote">Mint outlines mark your progress. Gold outlines show possible next spots. Any matching layout counts.</p>')
 }
 function tracked(){
@@ -193,7 +193,7 @@ function explanation(){
  const plans='<p><b>Wake a grove.</b> Connect three trees to give every tree in that forest 45 extra points. Trees bloom for another 40 points each after three turns. A cottage earns 35 points per tree it touches.</p>'+
  '<p><b>Protect the crown.</b> A palace earns 110 extra points while it touches no other palace. Building a neighbor can cost you that bonus. Previews include all gains and losses.</p>'+
  '<p><b>Spend wisely.</b> Mills on or next to lagoons produce 3 ✦ per turn. Your first upgrade costs 7 ✦. Each upgrade raises the price of the next by 2 ✦ across your island.</p>'
- return (variant==='relics'?'<p><b>Wonders.</b> Tap Wonders to see the two patterns on this map. Complete either to transform a tile and earn its points once. Gifts and terrain bonuses still apply.</p><p><b>Falling stars.</b> Pick one of two permanent gifts on turns '+E.stages(g).join(', ')+'. Tap the gold star to review your gifts.</p><p><b>Land reclamation.</b> Tap Add land to preview a new meadow. It must share two or more edges. The three extra plots cost 25, 40 and 60 ✦ per game. You keep your voyage and receive no discovery.</p>':'')+plans
+ return (variant==='relics'?'<p><b>Wonders.</b> Tap Wonders to see this game’s two patterns. Complete either to transform a tile and earn its points once. Gifts and terrain bonuses still apply.</p><p><b>Falling stars.</b> Pick one of two permanent gifts on turns '+E.stages(g).join(', ')+'. Tap the gold star to review your gifts.</p><p><b>Land reclamation.</b> Tap Add land to preview a new meadow. It must share two or more edges. The three extra plots cost 25, 40 and 60 ✦ per game. You keep your voyage and receive no discovery.</p>':'')+plans
 }
 function help(){
  if(atHome())return popup('How to play',
@@ -245,18 +245,22 @@ function scores(){
  row('Total',num(v.points)+' pts · +'+v.income+' ✦/turn')+row('Best in '+g.limit+' turns',best()?num(best()):'First run')+
  '<p class="note">'+scoreNote()+'</p>')
 }
+function replayOptions(){
+ const items=variant==='relics'?'discoveries and Wonders':'discoveries'
+ return btn('new','Play again<small>Shuffle '+items+'</small>','primary replayOption',g.limit)+
+  btn('new','Replay this game<small>Keep the same '+items+'</small>','sub replayOption','same')
+}
 function menu(){
- popup(modeName,'<p>Map '+g.seed+' · Turn '+g.turn+' of '+g.limit+(persistent?' · Saved in this browser':' · Saving unavailable')+'</p>'+
- recordRows()+
- btn('new','Replay this map','sub','same')+btn('new','This map · '+(g.limit===9?30:9)+' turns','sub','length')+
- btn('new','New map · '+g.limit+' turns','sub',g.limit)+
+ popup(modeName,'<p>Turn '+g.turn+' of '+g.limit+(persistent?' · Saved in this browser':' · Saving unavailable')+'</p>'+
+ recordRows()+replayOptions()+
+ btn('new','Replay with '+(g.limit===9?30:9)+' turns','sub','length')+
  (variant==='relics'?btn('home','Title screen','textbtn homeLink'):''))
 }
 function results(){
  const points=E.value(g).points
  popup(data.record?'New personal best':'Journey complete','<div class="big">'+num(points)+'</div><p class="center">Points in '+g.limit+' turns</p>'+
  row('Best score',num(best()))+wonderScores()+(variant==='relics'?row('Meadows purchased',(g.reclaimed||0)+' / 3'):row('Lyra',num(g.rival.points)))+row('Rare finds',g.rare+' of '+g.fares+' voyages')+
- btn('new','Replay this map','primary','same')+btn('new','Try a new map','sub',g.limit)+btn('scores','Score breakdown','sub')+(variant==='relics'?btn('home','Title screen','textbtn homeLink'):''))
+ replayOptions()+btn('scores','Score breakdown','sub')+(variant==='relics'?btn('home','Title screen','textbtn homeLink'):''))
 }
 function landButton(){
  if(variant!=='relics'||g.done||g.pending||reclaiming)return ''
